@@ -58,7 +58,16 @@ Deno.serve(async (req) => {
     if (!appId || !secret) throw new Error("The Meta app keys aren't saved in Supabase yet.");
     const short = await g("/oauth/access_token", { client_id: appId, client_secret: secret, redirect_uri: body.redirect_uri, code: body.code });
     const long = await g("/oauth/access_token", { grant_type: "fb_exchange_token", client_id: appId, client_secret: secret, fb_exchange_token: short.access_token });
-    const pages = await g("/me/accounts", { access_token: long.access_token, fields: "id,name,access_token,instagram_business_account{id,username}", limit: "100" });
+    const tok = long.access_token, PF = "id,name,access_token,instagram_business_account{id,username}";
+    const list: any[] = [...((await g("/me/accounts", { access_token: tok, fields: PF, limit: "100" })).data || [])];
+    // Pages held through a business portfolio may not show under /me/accounts.
+    try {
+      const biz = await g("/me/businesses", { access_token: tok, fields: "id,name", limit: "50" });
+      for (const b of biz.data || []) for (const edge of ["owned_pages", "client_pages"]) {
+        try { const r = await g(`/${b.id}/${edge}`, { access_token: tok, fields: PF, limit: "100" }); list.push(...(r.data || [])); } catch (_) { /* no access */ }
+      }
+    } catch (_) { /* no business access */ }
+    const seen = new Set<string>(), pages = { data: list.filter((p) => p.access_token && !seen.has(p.id) && seen.add(p.id)) };
     const rows: any[] = [];
     for (const p of pages.data || []) {
       // Pages that aren't clearly Backwoods or Legends are saved switched off.
@@ -67,7 +76,11 @@ Deno.serve(async (req) => {
       const ig = p.instagram_business_account;
       if (ig?.id) rows.push({ id: `instagram:${ig.id}`, platform: "instagram", brand, account_id: ig.id, name: ig.username, page_id: p.id, token: p.access_token, active, connected_at: new Date().toISOString(), last_error: null });
     }
-    if (!rows.length) throw new Error("No Facebook Pages came back. Make sure you picked the Backwoods and Legends pages when Facebook asked.");
+    if (!rows.length) {
+      let perms = "";
+      try { perms = ((await g("/me/permissions", { access_token: tok })).data || []).filter((x: any) => x.status === "granted").map((x: any) => x.permission).join(", "); } catch (_) { /* ignore */ }
+      throw new Error(`No Facebook Pages came back (found ${list.length} without page access). Permissions granted: ${perms || "none"}.`);
+    }
     // Keep a brand the director already set
     const { data: old } = await db.from("social_accounts").select("id,brand,active").in("id", rows.map((r) => r.id));
     for (const r of rows) { const o = old?.find((x) => x.id === r.id); if (o) { r.brand = o.brand; r.active = o.active || r.active; } }

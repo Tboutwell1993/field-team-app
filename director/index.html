@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Field Team Director</title>
+<meta name="theme-color" content="#1f2b1d"><meta name="robots" content="noindex">
+<link rel="icon" href="../icons/backwoods-192.png"><link rel="apple-touch-icon" href="../icons/backwoods-192.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@400;700&family=Alegreya+Sans:wght@400;700&display=swap">
+<link rel="stylesheet" href="../app.css"><link rel="stylesheet" href="director.css">
+</head><body class="backwoods director">
+<header><span class="wm">Field Team Director</span><select id="team" aria-label="Team" hidden><option value="">Both teams</option><option value="backwoods">Backwoods</option><option value="legends">Legends</option></select><button id="out" class="hdr" hidden>Sign out</button></header>
+<div class="wrap"><nav id="tabs" hidden></nav><main><p class="mute">Loading…</p></main></div>
+<dialog id="dlg"><form method="dialog" id="dlgf"></form></dialog>
+<script src="../config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="director.js"></script>
+</body></html>

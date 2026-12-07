@@ -6,7 +6,7 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const fmtN=v=>(Number(v)||0).toLocaleString();
 const fmtD=s=>{if(!s)return'';const d=new Date(String(s).length===10?s+'T12:00':s);return isNaN(d)?esc(s):d.toLocaleDateString(undefined,{month:'short',day:'numeric'})};
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-let sb=null, me=null, missions=[], subs=[], hist=[], tab='tasks', email='';
+let sb=null, me=null, missions=[], subs=[], hist=[], pays=[], tab='tasks', email='';
 
 // ---------- data layer (Supabase, or sample data when not set up yet) ----------
 const demo={me:{id:'demo',name:'Sample Ambassador',teams:[TEAM],path:'dealer',dealer:'Sample Feed & Seed',points_balance:5200,lifetime_points:12400,rebate_points:4500,rebate_rate:30},
@@ -15,10 +15,14 @@ const demo={me:{id:'demo',name:'Sample Ambassador',teams:[TEAM],path:'dealer',de
 async function load(){
  if(DEMO){me=demo.me;missions=demo.missions;subs=demo.subs;hist=demo.hist;return}
  const a=await sb.from('ambassadors').select('*').maybeSingle();if(a.error)throw a.error;me=a.data;if(!me)return;
- const [m,s,h]=await Promise.all([sb.from('missions').select('*').order('points'),sb.from('submissions').select('*').order('created_at',{ascending:false}).limit(100),sb.from('history').select('*').order('date',{ascending:false}).limit(100)]);
- for(const r of [m,s,h])if(r.error)throw r.error;
+ const [m,s,h,p]=await Promise.all([sb.from('missions').select('*').order('points'),sb.from('submissions').select('*').order('created_at',{ascending:false}).limit(100),sb.from('history').select('*').order('date',{ascending:false}).limit(100),sb.from('payouts').select('*').order('created_at',{ascending:false}).limit(50)]);
+ for(const r of [m,s,h])if(r.error)throw r.error;pays=p.error?[]:p.data;
  missions=m.data.filter(x=>!x.teams?.length||x.teams.includes(TEAM));subs=s.data;hist=h.data}
-async function upload(file){if(DEMO)return'demo/'+file.name;
+// Shrink photos before upload (long side 1600px, JPEG) so storage stays small. Falls back to the original file.
+async function shrink(file){if(!/^image\/(jpeg|png|webp|heic|heif)$/i.test(file.type)||file.size<400e3)return file;
+ try{const bmp=await createImageBitmap(file);const k=Math.min(1,1600/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);
+  c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.8));return b&&b.size<file.size?new File([b],'photo.jpg',{type:'image/jpeg'}):file}catch(e){return file}}
+async function upload(file){if(DEMO)return'demo/'+file.name;file=await shrink(file);
  const {data:{user}}=await sb.auth.getUser();const ext=(file.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'');
  const path=user.id+'/'+Date.now()+'.'+ext;const r=await sb.storage.from('proofs').upload(path,file,{contentType:file.type||undefined});if(r.error)throw r.error;return path}
 async function addSub(o){if(DEMO){subs.unshift({...o,id:'d'+Date.now(),status:'pending',created_at:new Date().toISOString()});return}
@@ -44,7 +48,7 @@ function render(){header();$('nav').hidden=false;
  if(tab==='tasks'){main.innerHTML=`<h1>Tasks</h1><p class="mute">Pick one, add your proof and send it. Derek reviews it and the points land here.</p>${missions.map(m=>`<button class="task" data-m="${esc(m.id)}"><span>${esc(m.title)}<br><small class="mute">${esc(m.type||'')}${m.limit_rule&&lim[m.limit_rule]?' · '+lim[m.limit_rule]:''}</small></span><b>+${fmtN(m.points)}</b></button>`).join('')||'<div class="card mute">No open tasks right now.</div>'}`}
  if(tab==='rebate')main.innerHTML=rebateView();
  if(tab==='me'){const need=me.rebate_points||4500,p=Math.min(100,Math.round((me.points_balance||0)/need*100));
-  const L=[...subs.map(s=>({d:s.created_at,t:mName(s),r:`<span class="pill ${esc(s.status)}">${s.status==='approved'&&s.points?'+'+fmtN(s.points):esc(s.status)}</span>`,n:s.review_note})),...hist.map(h=>({d:h.date,t:h.label,r:h.points?`<b>${h.points>0?'+':''}${fmtN(h.points)}</b>`:h.amount?`<b>$${Number(h.amount).toFixed(2)}</b>`:esc(h.status||'')}))].sort((a,b)=>String(b.d).localeCompare(String(a.d)));
+  const L=[...subs.map(s=>({d:s.created_at,t:mName(s),r:`<span class="pill ${esc(s.status)}">${s.status==='approved'&&s.points?(s.points>0?'+':'')+fmtN(s.points):esc(s.status)}</span>`,n:s.review_note})),...hist.map(h=>({d:h.date,t:h.label,r:h.points?`<b>${h.points>0?'+':''}${fmtN(h.points)}</b>`:h.amount?`<b>$${Number(h.amount).toFixed(2)}</b>`:esc(h.status||'')})),...pays.map(p=>({d:p.paid_at||p.created_at,t:'PayPal: '+(p.source||'payout'),r:`<b>$${Number(p.amount).toFixed(2)}</b> <span class="pill ${p.status==='paid'?'approved':p.status==='owed'?'pending':'rejected'}">${p.status==='owed'?'on the way':esc(p.status)}</span>`}))].sort((a,b)=>String(b.d).localeCompare(String(a.d)));
   main.innerHTML=`<h1>${esc(me.name)}</h1><div class="card"><b style="font:700 34px var(--hf)">${fmtN(me.points_balance)}</b> points available<div class="meter"><i style="width:${p}%"></i></div><small class="mute">${me.points_balance>=need?`You've earned your ${me.rebate_rate||30}% rebate.`:fmtN(need-me.points_balance)+' more points to your '+(me.rebate_rate||30)+'% rebate'} · ${fmtN(me.lifetime_points)} lifetime</small></div>
   ${me.dealer?`<p class="mute">Your dealer: <b>${esc(TEAM==='legends'&&me.leg_dealer?me.leg_dealer:me.dealer)}</b></p>`:''}
   <h2>History</h2><ul class="feed card">${L.map(h=>`<li><span>${esc(h.t)}<br><small class="mute">${fmtD(h.d)}${h.n?' · '+esc(h.n):''}</small></span>${h.r}</li>`).join('')||'<li class="mute">Nothing yet. Pick a task to get started.</li>'}</ul>

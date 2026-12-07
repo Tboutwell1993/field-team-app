@@ -1,0 +1,87 @@
+{
+const TEAM=document.body.dataset.team, BR={backwoods:'Backwoods',legends:'Legends'}[TEAM];
+const C=window.AMB_CONFIG||{}, DEMO=!C.supabaseUrl||!C.anonKey;
+const $=s=>document.querySelector(s), main=$('main');
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtN=v=>(Number(v)||0).toLocaleString();
+const fmtD=s=>{if(!s)return'';const d=new Date(String(s).length===10?s+'T12:00':s);return isNaN(d)?esc(s):d.toLocaleDateString(undefined,{month:'short',day:'numeric'})};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+let sb=null, me=null, missions=[], subs=[], hist=[], tab='tasks', email='';
+
+// ---------- data layer (Supabase, or sample data when not set up yet) ----------
+const demo={me:{id:'demo',name:'Sample Ambassador',teams:[TEAM],path:'dealer',dealer:'Sample Feed & Seed',points_balance:5200,lifetime_points:12400,rebate_points:4500,rebate_rate:30},
+ missions:[{id:'m1',title:'Share a product post on Facebook',points:100,type:'Social post',limit_rule:'week',description:'Share any '+BR+' post and screenshot it.'},{id:'m2',title:'Shelf photo at your dealer',points:500,type:'Event / store visit',limit_rule:'month',description:'Snap the '+BR+' section at your dealer. Note anything out of stock.'},{id:'m3',title:'Field video using our product',points:1500,type:'Video / reel',limit_rule:'month',description:'Post a reel or video showing the product in use.'}],
+ subs:[{id:'s1',kind:'task',mission_id:'m1',status:'approved',points:100,created_at:new Date(Date.now()-864e5*3).toISOString()},{id:'s2',kind:'task',mission_id:'m2',status:'pending',created_at:new Date(Date.now()-864e5).toISOString()}],hist:[]};
+async function load(){
+ if(DEMO){me=demo.me;missions=demo.missions;subs=demo.subs;hist=demo.hist;return}
+ const a=await sb.from('ambassadors').select('*').maybeSingle();if(a.error)throw a.error;me=a.data;if(!me)return;
+ const [m,s,h]=await Promise.all([sb.from('missions').select('*').order('points'),sb.from('submissions').select('*').order('created_at',{ascending:false}).limit(100),sb.from('history').select('*').order('date',{ascending:false}).limit(100)]);
+ for(const r of [m,s,h])if(r.error)throw r.error;
+ missions=m.data.filter(x=>!x.teams?.length||x.teams.includes(TEAM));subs=s.data;hist=h.data}
+async function upload(file){if(DEMO)return'demo/'+file.name;
+ const {data:{user}}=await sb.auth.getUser();const ext=(file.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'');
+ const path=user.id+'/'+Date.now()+'.'+ext;const r=await sb.storage.from('proofs').upload(path,file,{contentType:file.type||undefined});if(r.error)throw r.error;return path}
+async function addSub(o){if(DEMO){subs.unshift({...o,id:'d'+Date.now(),status:'pending',created_at:new Date().toISOString()});return}
+ const r=await sb.from('submissions').insert({...o,ambassador_id:me.id});if(r.error)throw r.error;await load()}
+
+// ---------- screens ----------
+const header=()=>{$('header .pts').innerHTML=me?`<b>${fmtN(me.points_balance)}</b>points`:''};
+function signIn(step,msg){header();$('nav').hidden=true;
+ main.innerHTML=`<div class="hero center"><img src="${TEAM==='backwoods'?'../icons/backwoods-logo-light.png':''}" alt="" ${TEAM==='backwoods'?'':'hidden'} style="${TEAM==='backwoods'?'filter:invert(1)':''}"><h1>${BR} Field Team</h1><p class="mute">Sign in to log tasks, send receipts and check your points.</p></div>
+ <form id="f" class="card">${step==='code'?`<p>We emailed a 6-digit code to <b>${esc(email)}</b>.</p><label for="code">Code</label><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" required><p></p><button class="pri">Sign in</button><p></p><button type="button" id="back">Use a different email</button>`:`<label for="em">Your email</label><input id="em" type="email" autocomplete="email" required value="${esc(email)}"><p></p><button class="pri">Email me a sign-in code</button>`}<p class="err" id="ferr">${esc(msg||'')}</p></form>`;
+ if(document.body.classList.contains('legends'))main.querySelector('.hero img').hidden=true;
+ $('#back')?.addEventListener('click',()=>signIn('email'));
+ $('#f').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button.pri');b.disabled=true;$('#ferr').textContent='';
+  try{if(step==='code'){const r=await sb.auth.verifyOtp({email,token:$('#code').value.trim(),type:'email'});if(r.error)throw r.error;await start()}
+   else{email=$('#em').value.trim().toLowerCase();const r=await sb.auth.signInWithOtp({email,options:{shouldCreateUser:true}});if(r.error)throw r.error;signIn('code')}}
+  catch(err){b.disabled=false;$('#ferr').textContent=err.message||'Something went wrong. Try again.'}}}
+function notOnRoster(){main.innerHTML=`<div class="hero center"><h1>Not on the roster yet</h1><p class="mute">${esc(email||'This email')} isn't set up as a ${BR} ambassador. Ask Derek to add this email to your profile, then sign in again.</p><button id="out">Sign out</button></div>`;$('#out').onclick=signOut}
+async function signOut(){if(sb)await sb.auth.signOut();me=null;signIn('email')}
+const mName=s=>s.kind==='receipt'?'Rebate receipt'+(s.branded_total?' · $'+Number(s.branded_total).toFixed(2):''):(missions.find(m=>m.id===s.mission_id)?.title||s.title||'Task');
+const lim={once:'once',week:'once a week',month:'once a month'};
+function render(){header();$('nav').hidden=false;
+ document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===tab));
+ if(tab==='tasks'){main.innerHTML=`<h1>Tasks</h1><p class="mute">Pick one, add your proof and send it. Derek reviews it and the points land here.</p>${missions.map(m=>`<button class="task" data-m="${esc(m.id)}"><span>${esc(m.title)}<br><small class="mute">${esc(m.type||'')}${m.limit_rule&&lim[m.limit_rule]?' · '+lim[m.limit_rule]:''}</small></span><b>+${fmtN(m.points)}</b></button>`).join('')||'<div class="card mute">No open tasks right now.</div>'}`}
+ if(tab==='rebate')main.innerHTML=rebateView();
+ if(tab==='me'){const need=me.rebate_points||4500,p=Math.min(100,Math.round((me.points_balance||0)/need*100));
+  const L=[...subs.map(s=>({d:s.created_at,t:mName(s),r:`<span class="pill ${esc(s.status)}">${s.status==='approved'&&s.points?'+'+fmtN(s.points):esc(s.status)}</span>`,n:s.review_note})),...hist.map(h=>({d:h.date,t:h.label,r:h.points?`<b>${h.points>0?'+':''}${fmtN(h.points)}</b>`:h.amount?`<b>$${Number(h.amount).toFixed(2)}</b>`:esc(h.status||'')}))].sort((a,b)=>String(b.d).localeCompare(String(a.d)));
+  main.innerHTML=`<h1>${esc(me.name)}</h1><div class="card"><b style="font:700 34px var(--hf)">${fmtN(me.points_balance)}</b> points available<div class="meter"><i style="width:${p}%"></i></div><small class="mute">${me.points_balance>=need?`You've earned your ${me.rebate_rate||30}% rebate.`:fmtN(need-me.points_balance)+' more points to your '+(me.rebate_rate||30)+'% rebate'} · ${fmtN(me.lifetime_points)} lifetime</small></div>
+  ${me.dealer?`<p class="mute">Your dealer: <b>${esc(TEAM==='legends'&&me.leg_dealer?me.leg_dealer:me.dealer)}</b></p>`:''}
+  <h2>History</h2><ul class="feed card">${L.map(h=>`<li><span>${esc(h.t)}<br><small class="mute">${fmtD(h.d)}${h.n?' · '+esc(h.n):''}</small></span>${h.r}</li>`).join('')||'<li class="mute">Nothing yet. Pick a task to get started.</li>'}</ul>
+  ${DEMO?'':'<button id="out">Sign out</button>'}`;$('#out')&&($('#out').onclick=signOut)}}
+function rebateView(){const need=me.rebate_points||4500,rate=me.rebate_rate||30;
+ if(me.staff)return`<h1>Rebates</h1><div class="card">Staff accounts don't earn rebates.</div>`;
+ if(me.path==='online')return`<h1>Your ${rate}% off</h1><div class="card"><p>You're set up for an online promo code, since there isn't a dealer near you.</p><p class="mute">${me.points_balance>=need?'You have enough points. Derek will send your code.':'At '+fmtN(need)+' points Derek sends you a code for '+rate+'% off. You need '+fmtN(need-me.points_balance)+' more.'}</p></div>`;
+ const dealer=TEAM==='legends'&&me.leg_dealer?me.leg_dealer:me.dealer;
+ return`<h1>Rebate receipt</h1><p class="mute">Buy ${BR} products at your dealer, then send the receipt. Derek approves ${rate}% of the ${BR} items and pays it to your PayPal. It uses ${fmtN(need)} points.</p>
+ ${me.points_balance<need?`<div class="card">You have ${fmtN(me.points_balance)} points. You need ${fmtN(need-me.points_balance)} more before you can send a receipt.</div>`:`<form id="rf" class="card"><label for="r_photo">Receipt photo</label><input id="r_photo" type="file" accept="image/*,application/pdf" required><img id="r_prev" class="thumb" hidden alt="Receipt preview">
+ <label for="r_dealer">Dealer</label><input id="r_dealer" value="${esc(dealer||'')}" required><label for="r_date">Receipt date</label><input id="r_date" type="date" value="${today()}" max="${today()}" required>
+ <label for="r_total">${BR} items total on the receipt, $</label><input id="r_total" type="number" inputmode="decimal" step="0.01" min="0.01" required><label for="r_note">Note (optional)</label><textarea id="r_note"></textarea><p></p><button class="pri">Send receipt</button><p class="err" id="rerr"></p></form>`}`}
+function taskForm(m){main.innerHTML=`<h1>${esc(m.title)}</h1><p class="mute">${esc(m.description||'')}</p><p><b>+${fmtN(m.points)} points</b></p>
+ <form id="tf" class="card"><label for="t_photo">Screenshot or photo</label><input id="t_photo" type="file" accept="image/*"><img id="t_prev" class="thumb" hidden alt="Proof preview">
+ <label for="t_link">Link to the post (optional)</label><input id="t_link" type="url" inputmode="url" placeholder="https://"><label for="t_note">Note (optional, e.g. which dealer)</label><textarea id="t_note"></textarea><p></p><button class="pri">Send for review</button><p></p><button type="button" id="cancel">Back</button><p class="err" id="terr"></p></form>`;
+ $('#cancel').onclick=()=>render();preview('#t_photo','#t_prev');
+ $('#tf').onsubmit=async e=>{e.preventDefault();const f=$('#t_photo').files[0],link=$('#t_link').value.trim();
+  if(!f&&!link)return $('#terr').textContent='Add a screenshot or a link.';if(link&&!/^https:\/\//i.test(link))return $('#terr').textContent='Links start with https://';
+  const b=e.target.querySelector('.pri');b.disabled=true;b.textContent='Sending…';
+  try{const proof_path=f?await upload(f):null;await addSub({kind:'task',mission_id:m.id,link:link||null,note:$('#t_note').value.trim()||null,proof_path});done('Sent. Derek will review it soon.')}
+  catch(err){b.disabled=false;b.textContent='Send for review';$('#terr').textContent=err.message||'Could not send. Try again.'}}}
+function preview(i,p){$(i).onchange=()=>{const f=$(i).files[0],im=$(p);if(f&&/^image\//.test(f.type)){im.src=URL.createObjectURL(f);im.hidden=false}else im.hidden=true}}
+function done(t){tab='me';render();main.insertAdjacentHTML('afterbegin',`<p class="ok" role="status">${esc(t)}</p>`);scrollTo(0,0)}
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+ if(t.dataset.tab){tab=t.dataset.tab;render();scrollTo(0,0);if(tab==='rebate'&&$('#rf'))bindRebate()}
+ if(t.dataset.m)taskForm(missions.find(m=>m.id===t.dataset.m))});
+function bindRebate(){preview('#r_photo','#r_prev');$('#rf').onsubmit=async e=>{e.preventDefault();const f=$('#r_photo').files[0],tot=Number($('#r_total').value);
+ if(!f)return $('#rerr').textContent='Add a photo of the receipt.';if(!(tot>0))return $('#rerr').textContent='Enter the '+BR+' items total.';
+ const b=e.target.querySelector('.pri');b.disabled=true;b.textContent='Sending…';
+ try{const proof_path=await upload(f);await addSub({kind:'receipt',dealer:$('#r_dealer').value.trim(),receipt_date:$('#r_date').value,branded_total:tot,note:$('#r_note').value.trim()||null,proof_path});done('Receipt sent. Derek will review it and pay your rebate by PayPal.')}
+ catch(err){b.disabled=false;b.textContent='Send receipt';$('#rerr').textContent=err.message||'Could not send. Try again.'}}}
+
+async function start(){try{await load()}catch(err){main.innerHTML=`<div class="card err">Couldn't load your account: ${esc(err.message||err)}</div>`;return}
+ if(!me)return notOnRoster();render()}
+(async()=>{
+ if(DEMO){document.body.insertAdjacentHTML('afterbegin','<div class="demo">Preview with sample data. Nothing you send is saved.</div>');return start()}
+ sb=window.supabase.createClient(C.supabaseUrl,C.anonKey,{auth:{persistSession:true,autoRefreshToken:true}});
+ const {data:{session}}=await sb.auth.getSession();email=session?.user?.email||'';session?start():signIn('email')})();
+if('serviceWorker'in navigator&&!DEMO)navigator.serviceWorker.register('../sw.js').catch(()=>{});
+}

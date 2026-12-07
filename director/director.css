@@ -1,7 +1,7 @@
 body.director main{max-width:1100px;padding:18px 18px 60px}
 .director header .wm{font:700 20px var(--hf);letter-spacing:.04em}
-.director header select{margin-left:auto;width:auto;min-height:38px;background:#2b3a28;color:var(--on);border-color:#3d4f39}
-.director header .hdr{width:auto;min-height:38px;font-size:15px;background:none;color:var(--on);border-color:#3d4f39}
+.director header select{margin-left:auto;width:auto;min-height:38px;background:#57584f;color:var(--on);border-color:#57584f}
+.director header .hdr{width:auto;min-height:38px;font-size:15px;background:none;color:var(--on);border-color:#57584f}
 .wrap{display:flex;align-items:flex-start}
 #tabs{position:sticky;top:70px;display:flex;flex-direction:column;gap:4px;padding:18px 0 18px 14px;width:190px;flex:none;background:none;border:0;grid-template-columns:none}
 #tabs button{text-align:left;border:0;background:none;min-height:44px;border-radius:10px;color:var(--ink);font-size:16px;display:flex;justify-content:space-between;align-items:center}
@@ -17,8 +17,8 @@ button.bad{background:#b3261e;border-color:#b3261e;color:#fff}
 .rev .noimg{height:120px;display:grid;place-items:center;color:var(--mute);font-size:14px}
 @media(max-width:600px){.rev{grid-template-columns:1fr}.rev img{width:100%}}
 table{width:100%;border-collapse:collapse;font-size:15px;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
-th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:13px;color:var(--mute);font-weight:700;background:#f7f3ea;position:sticky;top:0}
-td.num,th.num{text-align:right;white-space:nowrap}tr.click{cursor:pointer}tr.click:hover td{background:#f7f3ea}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:13px;color:var(--mute);font-weight:700;background:#f4f4f2;position:sticky;top:0}
+td.num,th.num{text-align:right;white-space:nowrap}tr.click{cursor:pointer}tr.click:hover td{background:#f4f4f2}
 .tblwrap{overflow-x:auto;border-radius:12px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}.kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}.kpi b{display:block;font:700 26px var(--hf)}.kpi span{font-size:14px;color:var(--mute)}
 .up{color:#2f6b48;font-weight:700}.down{color:#b3261e;font-weight:700}

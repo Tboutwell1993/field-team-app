@@ -10,7 +10,7 @@ let sb=null, me=null, missions=[], subs=[], hist=[], pays=[], tab='tasks', email
 
 // ---------- data layer (Supabase, or sample data when not set up yet) ----------
 const demo={me:{id:'demo',name:'Sample Ambassador',teams:[TEAM],path:'dealer',dealer:'Sample Feed & Seed',points_balance:5200,lifetime_points:12400,rebate_points:4500,rebate_rate:30},
- missions:[{id:'m1',title:'Share a product post on Facebook',points:100,type:'Social post',limit_rule:'week',description:'Share any '+BR+' post and screenshot it.'},{id:'m2',title:'Shelf photo at your dealer',points:500,type:'Event / store visit',limit_rule:'month',description:'Snap the '+BR+' section at your dealer. Note anything out of stock.'},{id:'m3',title:'Field video using our product',points:1500,type:'Video / reel',limit_rule:'month',description:'Post a reel or video showing the product in use.'}],
+ missions:[{id:'m0',title:'Comment on our latest Instagram post',points:50,type:'Social post',limit_rule:'week',limit_count:12,social_platform:'instagram',description:'Leave a real comment on any of our recent Instagram posts. Points land automatically.'},{id:'m1',title:'Share a product post on Facebook',points:100,type:'Social post',limit_rule:'week',description:'Share any '+BR+' post and screenshot it.'},{id:'m2',title:'Shelf photo at your dealer',points:500,type:'Event / store visit',limit_rule:'month',description:'Snap the '+BR+' section at your dealer. Note anything out of stock.'},{id:'m3',title:'Field video using our product',points:1500,type:'Video / reel',limit_rule:'month',description:'Post a reel or video showing the product in use.'}],
  subs:[{id:'s1',kind:'task',mission_id:'m1',status:'approved',points:100,created_at:new Date(Date.now()-864e5*3).toISOString()},{id:'s2',kind:'task',mission_id:'m2',status:'pending',created_at:new Date(Date.now()-864e5).toISOString()}],hist:[]};
 async function load(){
  if(DEMO){me=demo.me;missions=demo.missions;subs=demo.subs;hist=demo.hist;return}
@@ -45,14 +45,15 @@ const mName=s=>s.kind==='receipt'?'Rebate receipt'+(s.branded_total?' · $'+Numb
 const lim={once:'once',week:'once a week',month:'once a month'};const limTxt=m=>m.limit_rule==='once'?'once':(m.limit_rule==='week'||m.limit_rule==='month')?((m.limit_count||1)>1?m.limit_count+' times a '+m.limit_rule:lim[m.limit_rule]):'';
 function render(){header();$('nav').hidden=false;
  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===tab));
- if(tab==='tasks'){main.innerHTML=`<h1>Tasks</h1><p class="mute">Pick one, add your proof and send it. Derek reviews it and the points land here.</p>${missions.map(m=>`<button class="task" data-m="${esc(m.id)}"><span>${esc(m.title)}<br><small class="mute">${esc(m.type||'')}${limTxt(m)?' · '+limTxt(m):''}</small></span><b>+${fmtN(m.points)}</b></button>`).join('')||'<div class="card mute">No open tasks right now.</div>'}`}
+ if(tab==='tasks'){main.innerHTML=`<h1>Tasks</h1><p class="mute">Pick one, add your proof and send it. Derek reviews it and the points land here.</p>${missions.map(m=>`<button class="task" data-m="${esc(m.id)}"><span>${esc(m.title)}<br><small class="mute">${m.social_platform?'Automatic · no proof needed':esc(m.type||'')}${limTxt(m)?' · '+limTxt(m):''}</small></span><b>+${fmtN(m.points)}</b></button>`).join('')||'<div class="card mute">No open tasks right now.</div>'}`}
  if(tab==='rebate')main.innerHTML=rebateView();
  if(tab==='me'){const need=me.rebate_points||4500,p=Math.min(100,Math.round((me.points_balance||0)/need*100));
   const L=[...subs.map(s=>({d:s.created_at,t:mName(s),r:`<span class="pill ${esc(s.status)}">${s.status==='approved'&&s.points?(s.points>0?'+':'')+fmtN(s.points):esc(s.status)}</span>`,n:s.review_note})),...hist.map(h=>({d:h.date,t:h.label,r:h.points?`<b>${h.points>0?'+':''}${fmtN(h.points)}</b>`:h.amount?`<b>$${Number(h.amount).toFixed(2)}</b>`:esc(h.status||'')})),...pays.map(p=>({d:p.paid_at||p.created_at,t:'PayPal: '+(p.source||'payout'),r:`<b>$${Number(p.amount).toFixed(2)}</b> <span class="pill ${p.status==='paid'?'approved':p.status==='owed'?'pending':'rejected'}">${p.status==='owed'?'on the way':esc(p.status)}</span>`}))].sort((a,b)=>String(b.d).localeCompare(String(a.d)));
   main.innerHTML=`<h1>${esc(me.name)}</h1><div class="card"><b style="font:700 34px var(--hf)">${fmtN(me.points_balance)}</b> points available<div class="meter"><i style="width:${p}%"></i></div><small class="mute">${me.points_balance>=need?`You've earned your ${me.rebate_rate||30}% rebate.`:fmtN(need-me.points_balance)+' more points to your '+(me.rebate_rate||30)+'% rebate'} · ${fmtN(me.lifetime_points)} lifetime</small></div>
+  <button id="socbtn">Your social accounts${[me.ig_handle,me.youtube_handle,me.tiktok_handle].filter(Boolean).length?'':' (add them to earn comment points)'}</button><p></p>
   ${me.dealer?`<p class="mute">Your dealer: <b>${esc(TEAM==='legends'&&me.leg_dealer?me.leg_dealer:me.dealer)}</b></p>`:''}
   <h2>History</h2><ul class="feed card">${L.map(h=>`<li><span>${esc(h.t)}<br><small class="mute">${fmtD(h.d)}${h.n?' · '+esc(h.n):''}</small></span>${h.r}</li>`).join('')||'<li class="mute">Nothing yet. Pick a task to get started.</li>'}</ul>
-  ${DEMO?'':'<button id="out">Sign out</button>'}`;$('#out')&&($('#out').onclick=signOut)}}
+  ${DEMO?'':'<button id="out">Sign out</button>'}`;$('#out')&&($('#out').onclick=signOut);$('#socbtn').onclick=()=>socialForm()}}
 function rebateView(){const need=me.rebate_points||4500,rate=me.rebate_rate||30;
  if(me.staff)return`<h1>Rebates</h1><div class="card">Staff accounts don't earn rebates.</div>`;
  if(me.path==='online')return`<h1>Your ${rate}% off</h1><div class="card"><p>You're set up for an online promo code, since there isn't a dealer near you.</p><p class="mute">${me.points_balance>=need?'You have enough points. Derek will send your code.':'At '+fmtN(need)+' points Derek sends you a code for '+rate+'% off. You need '+fmtN(need-me.points_balance)+' more.'}</p></div>`;
@@ -61,7 +62,28 @@ function rebateView(){const need=me.rebate_points||4500,rate=me.rebate_rate||30;
  ${me.points_balance<need?`<div class="card">You have ${fmtN(me.points_balance)} points. You need ${fmtN(need-me.points_balance)} more before you can send a receipt.</div>`:`<form id="rf" class="card"><label for="r_photo">Receipt photo</label><input id="r_photo" type="file" accept="image/*,application/pdf" required><img id="r_prev" class="thumb" hidden alt="Receipt preview">
  <label for="r_dealer">Dealer</label><input id="r_dealer" value="${esc(dealer||'')}" required><label for="r_date">Receipt date</label><input id="r_date" type="date" value="${today()}" max="${today()}" required>
  <label for="r_total">${BR} items total on the receipt, $</label><input id="r_total" type="number" inputmode="decimal" step="0.01" min="0.01" required><label for="r_note">Note (optional)</label><textarea id="r_note"></textarea><p></p><button class="pri">Send receipt</button><p class="err" id="rerr"></p></form>`}`}
-function taskForm(m){main.innerHTML=`<h1>${esc(m.title)}</h1><p class="mute">${esc(m.description||'')}</p><p><b>+${fmtN(m.points)} points</b></p>
+const SOC={instagram:['Instagram','ig_handle','your Instagram handle'],facebook:['Facebook','fb_name','the name on your Facebook account'],youtube:['YouTube','youtube_handle','your YouTube handle'],tiktok:['TikTok','tiktok_handle','your TikTok handle']};
+function socialTask(m){const [P,f,what]=SOC[m.social_platform]||[m.social_platform,'',''];const have=f==='fb_name'?(me.fb_name||me.name):me[f];
+ main.innerHTML=`<h1>${esc(m.title)}</h1><p class="mute">${esc(m.description||'')}</p><p><b>+${fmtN(m.points)} points</b> each post${limTxt(m)?', up to '+limTxt(m):''}</p>
+ <div class="card"><p><b>How it works:</b> comment on any of the ${BR} ${P} posts from the past week. The app checks ${P} every 15 minutes and adds your points on its own. There's nothing to send.</p>
+ <p class="mute">Likes alone don't count, because ${P} doesn't show who liked a post. One credit per post.</p>
+ ${have?`<p>We're matching comments from <b>${esc(f==='fb_name'?have:'@'+have)}</b>.</p>`:`<p class="err">Add ${what} first, or we can't tell the comment is yours.</p>`}
+ <button class="pri" id="gosoc">${have?'Change':'Add'} ${what}</button><p></p><button type="button" id="cancel">Back</button></div>`;
+ $('#cancel').onclick=()=>render();$('#gosoc').onclick=()=>socialForm()}
+function socialForm(){main.innerHTML=`<h1>Your social accounts</h1><p class="mute">So the app can credit your comments automatically. Only Derek sees these.</p>
+ <form id="sf" class="card"><label for="s_ig">Instagram handle</label><input id="s_ig" placeholder="@yourname" autocapitalize="none" value="${esc(me.ig_handle?'@'+me.ig_handle:'')}">
+ <label for="s_fb">Name on your Facebook account</label><input id="s_fb" placeholder="${esc(me.name||'')}" value="${esc(me.fb_name||'')}"><small class="mute">Leave blank if it's the same as ${esc(me.name||'your name here')}.</small>
+ <label for="s_yt">YouTube handle</label><input id="s_yt" placeholder="@yourchannel" autocapitalize="none" value="${esc(me.youtube_handle?'@'+me.youtube_handle:'')}">
+ <label for="s_tt">TikTok handle</label><input id="s_tt" placeholder="@yourname" autocapitalize="none" value="${esc(me.tiktok_handle?'@'+me.tiktok_handle:'')}">
+ <p></p><button class="pri">Save</button><p></p><button type="button" id="cancel">Back</button><p class="err" id="serr"></p></form>`;
+ $('#cancel').onclick=()=>render();
+ $('#sf').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('.pri');b.disabled=true;
+  const v=id=>$(id).value.trim();
+  try{if(DEMO){Object.assign(me,{ig_handle:v('#s_ig').replace(/^@/,'').toLowerCase()||null,fb_name:v('#s_fb')||null,youtube_handle:v('#s_yt').replace(/^@/,'').toLowerCase()||null,tiktok_handle:v('#s_tt').replace(/^@/,'').toLowerCase()||null})}
+   else{const r=await sb.rpc('set_my_socials',{ig:v('#s_ig'),tiktok:v('#s_tt'),fb:v('#s_fb'),yt:v('#s_yt')});if(r.error)throw r.error;await load()}
+   done('Saved. Your comments will be credited automatically.')}
+  catch(err){b.disabled=false;$('#serr').textContent=err.message||'Could not save. Try again.'}}}
+function taskForm(m){if(m.social_platform)return socialTask(m);main.innerHTML=`<h1>${esc(m.title)}</h1><p class="mute">${esc(m.description||'')}</p><p><b>+${fmtN(m.points)} points</b></p>
  <form id="tf" class="card"><label for="t_photo">Screenshot or photo</label><input id="t_photo" type="file" accept="image/*"><img id="t_prev" class="thumb" hidden alt="Proof preview">
  <label for="t_link">Link to the post (optional)</label><input id="t_link" type="url" inputmode="url" placeholder="https://"><label for="t_note">Note (optional, e.g. which dealer)</label><textarea id="t_note"></textarea><p></p><button class="pri">Send for review</button><p></p><button type="button" id="cancel">Back</button><p class="err" id="terr"></p></form>`;
  $('#cancel').onclick=()=>render();preview('#t_photo','#t_prev');

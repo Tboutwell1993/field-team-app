@@ -9,7 +9,8 @@ const fmt$=v=>'$'+(Number(v)||0).toLocaleString(undefined,{minimumFractionDigits
 const fmt$0=v=>'$'+Math.round(Number(v)||0).toLocaleString();
 const fmtD=s=>{if(!s)return'';const d=new Date(String(s).length===10?s+'T12:00':s);return isNaN(d)?esc(s):d.toLocaleDateString(undefined,{month:'short',day:'numeric',year:d.getFullYear()===new Date().getFullYear()?undefined:'numeric'})};
 const TEAMS={backwoods:'Backwoods',legends:'Legends'};
-const LIM={'':'No limit',once:'Once',week:'Once a week',month:'Once a month'};const limTxt=m=>(m.limit_rule==='week'||m.limit_rule==='month')&&(m.limit_count||1)>1?m.limit_count+' times a '+m.limit_rule:LIM[m.limit_rule||''];
+const LIM={'':'No limit',once:'Once',week:'Once a week',month:'Once a month'};const hdl=id=>$(id).value.trim().replace(/^@+/,'').toLowerCase()||null;
+const limTxt=m=>(m.limit_rule==='week'||m.limit_rule==='month')&&(m.limit_count||1)>1?m.limit_count+' times a '+m.limit_rule:LIM[m.limit_rule||''];
 const TYPES=['Social post','Video / reel','Product review','Event / store visit','Content / photo','Referral','Other'];
 let sb, myEmail='', S={amb:[],mis:[],subs:[],pay:[],deal:[],set:{rebate_points:4500,rebate_rate:30},admins:[]}, tab='review', team=localStorage.getItem('dir_team')||'', q='';
 
@@ -48,11 +49,11 @@ const misName=s=>s.kind==='receipt'?'Rebate receipt':(S.mis.find(m=>m.id===s.mis
 const dealerOf=a=>team==='legends'&&a.leg_dealer?a.leg_dealer:a.dealer;
 
 // ---------- shell ----------
-const TABS=[['review','Review'],['payouts','Payouts'],['tasks','Tasks'],['ambassadors','Ambassadors'],['dealers','Dealers'],['settings','Settings']];
+const TABS=[['review','Review'],['payouts','Payouts'],['tasks','Tasks'],['ambassadors','Ambassadors'],['dealers','Dealers'],['social','Social'],['settings','Settings']];
 function shell(){const nav=$('#tabs');nav.hidden=false;$('#team').hidden=false;$('#out').hidden=false;$('#team').value=team;
  const pend=S.subs.filter(s=>s.status==='pending'&&inTeam(amb(s.ambassador_id))).length, owed=S.pay.filter(p=>p.status==='owed'&&inTeam(amb(p.ambassador_id))).length;
  nav.innerHTML=TABS.map(([k,l])=>`<button data-tab="${k}" aria-current="${tab===k}">${l}${k==='review'&&pend?`<span class="n">${pend}</span>`:''}${k==='payouts'&&owed?`<span class="n">${owed}</span>`:''}</button>`).join('')}
-function render(){shell();({review,payouts,tasks,ambassadors,dealers,settings})[tab]();scrollTo(0,0)}
+function render(){shell();({review,payouts,tasks,ambassadors,dealers,social,settings})[tab]();scrollTo(0,0)}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-tab]');if(t){tab=t.dataset.tab;q='';render()}});
 $('#team').onchange=e=>{team=e.target.value;localStorage.setItem('dir_team',team);render()};
 $('#out').onclick=signOut;
@@ -163,12 +164,14 @@ function ambForm(a){a=a||{teams:team?[team]:['backwoods'],status:'active',path:'
  <datalist id="dl">${S.deal.map(d=>`<option value="${esc(d.name)}">`).join('')}</datalist>
  <div class="row"><div><label for="f_pp">PayPal email</label><input id="f_pp" type="email" value="${esc(a.paypal||'')}"></div><div><label for="f_phone">Phone</label><input id="f_phone" type="tel" value="${esc(a.phone||'')}"></div></div>
  <div class="row"><div><label for="f_loc">Town</label><input id="f_loc" value="${esc(a.location||'')}"></div><div><label for="f_staff">J&amp;J staff (no rebates or payouts)</label><select id="f_staff"><option value="">No, ambassador</option>${['director','rep','employee'].map(s=>`<option ${s===a.staff?'selected':''}>${s}</option>`).join('')}</select></div></div>
+ <div class="row"><div><label for="f_ig">Instagram handle</label><input id="f_ig" autocapitalize="none" placeholder="@name" value="${esc(a.ig_handle?'@'+a.ig_handle:'')}"></div><div><label for="f_fb">Name on Facebook, if different</label><input id="f_fb" value="${esc(a.fb_name||'')}"></div></div>
+ <div class="row"><div><label for="f_yt">YouTube handle</label><input id="f_yt" autocapitalize="none" placeholder="@channel" value="${esc(a.youtube_handle?'@'+a.youtube_handle:'')}"></div><div><label for="f_tt">TikTok handle</label><input id="f_tt" autocapitalize="none" placeholder="@name" value="${esc(a.tiktok_handle?'@'+a.tiktok_handle:'')}"></div></div>
  <label for="f_notes">Notes (only you see these)</label><textarea id="f_notes">${esc(a.notes||'')}</textarea><p class="err" id="derr"></p>
  <div class="btns"><button class="pri" value="save">Save</button><button value="close" formnovalidate>Cancel</button></div>`,
  async()=>{const dn=$('#f_dealer').value.trim(),ln=$('#f_leg').value.trim(),dm=n=>S.deal.find(d=>d.name===n)?.dealer_id||null;
   const o={name:$('#f_name').value.trim(),email:$('#f_email').value.trim().toLowerCase(),teams:[...document.querySelectorAll('.f_team:checked')].map(x=>x.value),path:$('#f_path').value,status:$('#f_status').value,
    dealer:dn||null,dealer_id:dn?(dm(dn)||(dn===a.dealer?a.dealer_id:null)):null,leg_dealer:ln||null,leg_dealer_id:ln?(dm(ln)||(ln===a.leg_dealer?a.leg_dealer_id:null)):null,
-   paypal:$('#f_pp').value.trim()||null,phone:$('#f_phone').value.trim()||null,location:$('#f_loc').value.trim()||null,staff:$('#f_staff').value||null,notes:$('#f_notes').value.trim()||null,updated_at:new Date().toISOString()};
+   paypal:$('#f_pp').value.trim()||null,phone:$('#f_phone').value.trim()||null,location:$('#f_loc').value.trim()||null,staff:$('#f_staff').value||null,ig_handle:hdl('#f_ig'),fb_name:$('#f_fb').value.trim()||null,youtube_handle:hdl('#f_yt'),tiktok_handle:hdl('#f_tt'),notes:$('#f_notes').value.trim()||null,updated_at:new Date().toISOString()};
   if(!o.name||!o.email)throw new Error('Name and email are required.');if(!o.teams.length)throw new Error('Pick at least one team.');
   if(a.id)await run(sb.from('ambassadors').update(o).eq('id',a.id));else await run(sb.from('ambassadors').insert({id:'a'+Date.now().toString(36),joined:new Date().toISOString().slice(0,10),rebate_points:S.set.rebate_points,rebate_rate:S.set.rebate_rate,...o}));
   toast('Saved');return true})}
@@ -182,6 +185,50 @@ function dealers(){const by={};S.amb.filter(a=>a.status==='active').forEach(a=>{
  main.innerHTML=`<h1>Dealers</h1><p class="mute">${team?TEAMS[team]:'Backwoods + Legends'} sales at dealers with an ambassador, last 12 months vs the 12 before. From NetSuite${upd?', updated '+fmtD(upd):''}.</p>
  ${D.length?`<div class="kpis"><div class="kpi"><b>${fmt$0(tc)}</b><span>last 12 months</span></div><div class="kpi"><b>${chS(ch(tc,tp))}</b><span>vs prior 12 (${fmt$0(tp)})</span></div><div class="kpi"><b>${D.length}</b><span>dealers with ambassadors</span></div></div>
  <div class="tblwrap"><table><thead><tr><th>Dealer</th><th>Ambassadors</th><th class="num">Last 12 mo</th><th class="num">Prior 12</th><th class="num">Change</th></tr></thead><tbody>${D.map(d=>`<tr><td><b>${esc(d.name)}</b></td><td>${[...by[d.dealer_id]].map(id=>esc(amb(id).name)).join(', ')}</td><td class="num">${fmt$0(cur(d))}</td><td class="num">${fmt$0(pri(d))}</td><td class="num">${chS(ch(cur(d),pri(d)))}</td></tr>`).join('')}</tbody></table></div>`:'<div class="card mute">Dealer sales haven\'t been loaded yet. They copy over from NetSuite each night.</div>'}`}
+
+
+// ---------- Social (auto-credit comments) ----------
+const PLAT={instagram:'Instagram',facebook:'Facebook',youtube:'YouTube',tiktok:'TikTok'};
+const ST={credited:['approved','credited'],unmatched:['pending','who is this?'],duplicate:['','2nd comment on post'],over_limit:['rejected','over task limit'],no_task:['rejected','no task for this'],ignored:['','ignored'],new:['pending','new']};
+const redirectUri=()=>location.origin+location.pathname;
+async function fn(name,body){const r=await sb.functions.invoke(name,{body});if(r.error){let m=r.error.message;try{m=(await r.error.context.json()).error||m}catch(_){}throw new Error(m)}if(r.data?.error)throw new Error(r.data.error);return r.data}
+async function social(){main.innerHTML='<h1>Social</h1><p class="mute">Loading…</p>';
+ let acc=[],E=[];try{[acc,E]=await Promise.all([run(sb.rpc('social_status')),run(sb.from('social_engagements').select('*').gte('at',new Date(Date.now()-14*864e5).toISOString()).order('at',{ascending:false}).limit(500))])}catch(err){main.innerHTML=`<h1>Social</h1><div class="card err">${esc(errMsg(err))}</div>`;return}
+ const tm=x=>!team||x.brand===team;acc=acc.filter(tm);E=E.filter(tm);
+ const un=E.filter(e=>e.status==='unmatched'),cr=E.filter(e=>e.status==='credited');
+ const appId=S.set.meta_app_id;
+ const who=e=>e.platform==='facebook'?esc(e.author_name||'Facebook user'):'@'+esc(e.author_handle||'');
+ const opts=S.amb.filter(a=>a.status==='active').filter(inTeam).map(a=>`<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('');
+ main.innerHTML=`<div class="row"><h1>Social</h1><button class="auto" id="sync">Check for new comments now</button></div>
+ <p class="mute">Comments ambassadors leave on ${team?TEAMS[team]:'Backwoods and Legends'} posts are checked every 15 minutes and credited to the matching comment task automatically. Likes aren't counted, because no platform shows who liked a post.</p>
+ <div class="kpis"><div class="kpi"><b>${fmtN(cr.length)}</b><span>comments credited, last 14 days</span></div><div class="kpi"><b>${fmtN(cr.reduce((t,e)=>t+(S.subs.find(s=>s.id===e.submission_id)?.points||0),0))}</b><span>points from comments</span></div><div class="kpi"><b>${fmtN(un.length)}</b><span>commenters to identify</span></div></div>
+ <div class="card"><h2 style="margin-top:0">Connected accounts</h2>
+ ${acc.length?`<ul class="feed">${acc.map(a=>`<li><span><b>${PLAT[a.platform]}</b> · ${esc(a.name||'')}<br><small class="mute">${a.active?(a.last_sync?'Checked '+new Date(a.last_sync).toLocaleString():'Not checked yet'):'Off'}${a.last_error?` · <span class="err">${esc(a.last_error)}</span>`:''}</small></span>
+  <span><select data-brand="${esc(a.id)}" aria-label="Brand">${Object.entries(TEAMS).map(([k,v])=>`<option value="${k}" ${a.brand===k?'selected':''}>${v}</option>`).join('')}</select> ${a.active?`<button class="sm bad" data-off="${esc(a.id)}">Turn off</button>`:`<button class="sm" data-on="${esc(a.id)}">Turn on</button>`}</span></li>`).join('')}</ul>`:'<p class="mute">Nothing connected yet.</p>'}
+ <div class="btns">${appId?'<button class="pri" id="fbc">Connect Facebook &amp; Instagram</button>':'<span class="mute">Facebook &amp; Instagram: waiting on the Meta app setup.</span>'}</div>
+ <form id="ytf" class="row"><div><label for="yt_h">YouTube channel handle</label><input id="yt_h" placeholder="@backwoods" required></div><div><label for="yt_b">Brand</label><select id="yt_b">${Object.entries(TEAMS).map(([k,v])=>`<option value="${k}" ${team===k?'selected':''}>${v}</option>`).join('')}</select></div><div class="auto" style="align-self:end"><button>Add YouTube</button></div></form></div>
+ <h2>Who is this?</h2><p class="mute">Comments from people we couldn't match. Pick the ambassador once and their future comments match on their own.</p>
+ ${un.length?`<ul class="feed card">${un.map(e=>`<li><span><b>${who(e)}</b> on ${PLAT[e.platform]} · ${fmtD(e.at)}<br><small class="mute">"${esc((e.text||'').slice(0,120))}"${e.post_url?` · <a href="${esc(e.post_url)}" target="_blank" rel="noopener">post</a>`:''}</small></span>
+  <span><select data-link="${esc(e.id)}" aria-label="Ambassador"><option value="">Not an ambassador</option>${opts}</select> <button class="sm" data-ign="${esc(e.id)}">Ignore</button></span></li>`).join('')}</ul>`:'<div class="card mute">Nobody to identify.</div>'}
+ <h2>Recent comments</h2><ul class="feed card">${E.filter(e=>e.status!=='unmatched').slice(0,80).map(e=>`<li><span><b>${e.ambassador_id?esc(amb(e.ambassador_id).name):who(e)}</b> on ${PLAT[e.platform]} · ${fmtD(e.at)}<br><small class="mute">"${esc((e.text||'').slice(0,120))}"${e.status_note?' · '+esc(e.status_note):''}</small></span><span class="pill ${ST[e.status]?.[0]||''}">${ST[e.status]?.[1]||esc(e.status)}</span></li>`).join('')||'<li class="mute">No comments yet.</li>'}</ul>`;
+ const again=async()=>{await loadAll();render()};
+ $('#sync').onclick=async e=>{e.target.disabled=true;e.target.textContent='Checking…';try{const r=await fn('social-sync',{});const bad=(r.accounts||[]).filter(a=>a.error);toast(bad.length?bad.length+' account(s) had a problem':`Done. ${r.credited||0} new credit(s).`,!!bad.length);await again()}catch(err){toast(errMsg(err),true);e.target.disabled=false}};
+ $('#fbc')&&($('#fbc').onclick=()=>{const st=crypto.randomUUID();sessionStorage.setItem('fb_state',st);
+  location.href='https://www.facebook.com/v24.0/dialog/oauth?'+new URLSearchParams({client_id:appId,redirect_uri:redirectUri(),state:st,response_type:'code',
+   scope:'pages_show_list,pages_read_engagement,pages_read_user_content,business_management,instagram_basic,instagram_manage_comments'})});
+ $('#ytf').onsubmit=async e=>{e.preventDefault();try{await fn('social-connect',{action:'add_youtube',handle:$('#yt_h').value,brand:$('#yt_b').value});toast('YouTube channel added');social()}catch(err){toast(errMsg(err),true)}};
+ main.querySelectorAll('[data-brand]').forEach(x=>x.onchange=async()=>{try{await fn('social-connect',{action:'set_brand',id:x.dataset.brand,brand:x.value});toast('Saved')}catch(err){toast(errMsg(err),true)}});
+ main.querySelectorAll('[data-off]').forEach(x=>x.onclick=async()=>{if(!confirm('Stop checking this account? You can reconnect it later.'))return;try{await fn('social-connect',{action:'disconnect',id:x.dataset.off});social()}catch(err){toast(errMsg(err),true)}});
+ main.querySelectorAll('[data-on]').forEach(x=>x.onclick=async()=>{try{await fn('social-connect',{action:'enable',id:x.dataset.on});social()}catch(err){toast(errMsg(err),true)}});
+ main.querySelectorAll('[data-link]').forEach(x=>x.onchange=async()=>{if(!x.value)return;try{const n=await run(sb.rpc('link_social',{eid:x.dataset.link,amb:x.value}));toast(`Linked to ${amb(x.value).name}. ${n||0} comment(s) credited.`);await again()}catch(err){toast(errMsg(err),true)}});
+ main.querySelectorAll('[data-ign]').forEach(x=>x.onclick=async()=>{try{await run(sb.rpc('ignore_social',{eid:x.dataset.ign}));social()}catch(err){toast(errMsg(err),true)}})}
+// Back from Facebook's "Connect" screen
+async function finishFacebook(){const u=new URL(location.href),code=u.searchParams.get('code'),st=u.searchParams.get('state'),er=u.searchParams.get('error_description');
+ if(!code&&!er)return;history.replaceState(null,'',redirectUri());tab='social';
+ if(er)return toast('Facebook: '+er,true);
+ if(st!==sessionStorage.getItem('fb_state'))return toast('That Facebook sign-in expired. Try Connect again.',true);
+ try{const r=await fn('social-connect',{action:'exchange',code,redirect_uri:redirectUri()});const on=r.connected.filter(c=>c.active);
+  toast(`Connected ${on.map(c=>PLAT[c.platform]+' '+c.name).join(', ')||'no Backwoods or Legends pages'}`)}catch(err){toast(errMsg(err),true)}}
 
 // ---------- Settings ----------
 function settings(){main.innerHTML=`<h1>Settings</h1>
@@ -205,8 +252,8 @@ function dialogOpen(html,onSave){const d=$('#dlg'),f=$('#dlgf');f.innerHTML=html
 async function start(){const {data:{user}}=await sb.auth.getUser();myEmail=user?.email||myEmail;
  let ok=false;try{ok=await run(sb.rpc('is_admin'))}catch(e){}
  if(!ok){main.innerHTML=`<div class="hero center"><h1>No director access</h1><p class="mute">${esc(myEmail)} isn't set up as a director. Ambassadors should use their team link instead.</p><p><a href="../backwoods/">Backwoods</a> · <a href="../legends/">Legends</a></p><button id="o2" style="max-width:260px">Sign out</button></div>`;$('#o2').onclick=signOut;$('#out').hidden=false;return}
- main.innerHTML='<p class="mute">Loading…</p>';try{await loadAll()}catch(e){main.innerHTML=`<div class="card err">Couldn't load: ${esc(errMsg(e))}</div>`;return}render()}
+ main.innerHTML='<p class="mute">Loading…</p>';try{await loadAll()}catch(e){main.innerHTML=`<div class="card err">Couldn't load: ${esc(errMsg(e))}</div>`;return}await finishFacebook();render()}
 (async()=>{if(!C.supabaseUrl)return main.innerHTML='<div class="card err">Not configured.</div>';
- sb=window.supabase.createClient(C.supabaseUrl,C.anonKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'fieldteam-director'}});
+ sb=window.supabase.createClient(C.supabaseUrl,C.anonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:'fieldteam-director'}});
  const {data:{session}}=await sb.auth.getSession();myEmail=session?.user?.email||'';session?start():signIn('email')})();
 }

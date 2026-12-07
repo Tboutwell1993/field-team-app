@@ -1,0 +1,10 @@
+-- v3: auto-credit comment tasks from Facebook, Instagram, YouTube (TikTok later).
+-- Applied to Supabase 2026-12-07 as migrations social_auto_verify, social_sync_cron, social_youtube_part1.
+-- Tables: social_accounts (brand accounts + tokens; RLS on, no policies = service role only),
+--         social_engagements (comments seen; directors can read), app_secrets (cron key; service role only).
+-- Columns: ambassadors.ig_handle, tiktok_handle, youtube_handle, fb_name, fb_ids[]; missions.social_platform, social_likes;
+--          submissions.source; settings.meta_app_id (public Meta app id for the Connect button).
+-- RPCs: social_status(), set_my_socials(ig,tiktok,fb,yt), link_social(eid,amb), ignore_social(eid); social_match() (service only).
+-- Cron: pg_cron job 'social-sync' every 15 min -> Edge Function social-sync (header x-sync-key).
+-- Rules: one credit per ambassador per post, comments from the last 7 days, normal task limits apply. Likes earn nothing.
+-- Pending (needs approval): allow 'youtube' in social_accounts.platform and missions.social_platform check constraints.

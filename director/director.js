@@ -94,7 +94,14 @@ function payouts(){const P=S.pay.filter(p=>inTeam(amb(p.ambassador_id))),owed=P.
   const t=rows.reduce((x,p)=>x+Number(p.amount),0);if(!confirm(`Email Nathan the PayPal file for ${rows.length} payout${rows.length>1?'s':''}, ${fmt$(t)} total?`))return;
   const b=e.currentTarget;b.disabled=true;b.textContent='Sending…';
   try{const {data,error}=await sb.functions.invoke('send-payout-file',{body:{ids}});if(error){let m=error.message;try{m=(await error.context.json()).error||m}catch(_){}throw new Error(m)}if(data?.error)throw new Error(data.error);toast(`Sent to ${data.to}. Mark them paid once Nathan pays.`)}
-  catch(err){toast(errMsg(err),true)}finally{b.disabled=false;b.textContent='Send PayPal File To Nathan'}});
+  catch(err){if(!/not set up yet|Email failed/.test(errMsg(err)))return toast(errMsg(err),true);
+   // Email service not ready: download the file and open an email to Nathan instead.
+   const day=new Date().toISOString().slice(0,10),fn='paypal-payouts-'+day+'.csv';
+   const csv=rows.map(p=>[amb(p.ambassador_id).paypal,Number(p.amount).toFixed(2),'USD',p.id.slice(0,30),(p.source||'J&J Field Team payout').replace(/[,"\n]/g,' ')].join(',')).join('\n');
+   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=fn;a.click();
+   const body=`Hi Nathan,\n\nAttached is the PayPal payout file for the Field Team: ${rows.length} payout${rows.length>1?'s':''}, ${fmt$(t)} total.\n\n${rows.map(p=>`${amb(p.ambassador_id).name} (${amb(p.ambassador_id).paypal}): ${fmt$(p.amount)}`).join('\n')}\n\nTo pay: in PayPal go to Pay & Get Paid, then Payouts, and upload the attached file.\n\nThanks`;
+   setTimeout(()=>{location.href='mailto:nathan@jandjbagging.com?subject='+encodeURIComponent(`PayPal payouts to send: ${rows.length} for ${fmt$(t)} (${day})`)+'&body='+encodeURIComponent(body)},400);
+   toast(`Email to Nathan opened. Attach ${fn} from your Downloads, then send.`)}finally{b.disabled=false;b.textContent='Send PayPal File To Nathan'}});
  $('#all')&&($('#all').onchange=e=>main.querySelectorAll('.pk').forEach(x=>x.checked=e.target.checked));
  $('#csv')&&($('#csv').onclick=()=>{const ids=sel(),rows=owed.filter(p=>ids.includes(p.id));const miss=rows.filter(p=>!amb(p.ambassador_id).paypal);if(miss.length)return toast('Unselect the ones with no PayPal email first.',true);if(!rows.length)return toast('Select at least one.',true);
   const csv=rows.map(p=>[amb(p.ambassador_id).paypal,Number(p.amount).toFixed(2),'USD',p.id.slice(0,30),(p.source||'J&J Field Team payout').replace(/[,"\n]/g,' ')].join(',')).join('\n');

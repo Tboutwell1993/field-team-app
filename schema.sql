@@ -40,6 +40,8 @@ create table if not exists history(          -- approved activity, rebates, payo
 create or replace function public.my_ambassador_id() returns text
 language sql stable security definer set search_path=public as $$
   select id from ambassadors where lower(email)=lower(auth.jwt()->>'email') and status='active' limit 1 $$;
+revoke execute on function public.my_ambassador_id() from public, anon;
+grant execute on function public.my_ambassador_id() to authenticated;
 
 alter table ambassadors enable row level security;
 alter table missions enable row level security;

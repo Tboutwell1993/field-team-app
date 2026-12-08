@@ -53,6 +53,9 @@ const TABS=[['review','Review'],['payouts','Payouts'],['tasks','Tasks'],['ambass
 function shell(){const nav=$('#tabs');nav.hidden=false;$('#team').hidden=false;$('#out').hidden=false;$('#team').value=team;
  const pend=S.subs.filter(s=>s.status==='pending'&&inTeam(amb(s.ambassador_id))).length, owed=S.pay.filter(p=>p.status==='owed'&&inTeam(amb(p.ambassador_id))).length;
  nav.innerHTML=TABS.map(([k,l])=>`<button data-tab="${k}" aria-current="${tab===k}">${l}${k==='review'&&pend?`<span class="n">${pend}</span>`:''}${k==='payouts'&&owed?`<span class="n">${owed}</span>`:''}</button>`).join('')}
+// Phone layout: give each table cell its column name so rows can show as cards.
+const labelTables=()=>main.querySelectorAll('.tblwrap table').forEach(t=>{const h=[...t.querySelectorAll('thead th')].map(th=>th.textContent.trim());t.querySelectorAll('tbody tr').forEach(tr=>[...tr.children].forEach((td,i)=>{if(!td.hasAttribute('data-label'))td.setAttribute('data-label',h[i]||'')}))});
+new MutationObserver(labelTables).observe(main,{childList:true,subtree:true});
 function render(){shell();({review,payouts,tasks,ambassadors,dealers,social,settings})[tab]();scrollTo(0,0)}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-tab]');if(t){tab=t.dataset.tab;q='';render()}});
 $('#team').onchange=e=>{team=e.target.value;localStorage.setItem('dir_team',team);render()};

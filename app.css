@@ -57,7 +57,8 @@ body.legends .avatar{background:#3e6a8a}
 .badge{display:inline-flex;align-items:center;gap:6px;font:700 13px var(--bf);letter-spacing:.06em;text-transform:uppercase;padding:3px 10px 3px 4px;border-radius:99px;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.35)}
 .badge svg{width:20px;height:22px}
 svg .pf{fill:var(--pc,#57584f)}svg .ps{fill:none;stroke:#fff;stroke-width:2.5;stroke-dasharray:5 4;opacity:.75}svg .pc path{fill:none;stroke:#fff;stroke-width:6;stroke-linecap:round;stroke-linejoin:round}
-.r1{--pc:#57584f}.r2{--pc:#4f7d3a}.r3{--pc:#008eaa}.r4{--pc:#c96a00}.r5{--pc:#b8930a}
+.r1{--pc:#57584f}.r2{--pc:#9a5b2e}.r3{--pc:#8d9196}.r4{--pc:#b8930a}.r5{--pc:#0a0a0a}
+.r5 svg .pf{stroke:#c9a227;stroke-width:4}
 .tierc{display:flex;gap:14px;align-items:center}.tierc .patch svg{width:60px;height:66px;display:block}.tierc .tn{font:700 22px var(--hf)}
 .prog .prog-h{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.prog b{font:700 26px var(--hf)}
 .meter.big{height:16px;border-radius:8px}.meter.big i{background:linear-gradient(90deg,var(--accent),var(--stripe-c,#57584f))}

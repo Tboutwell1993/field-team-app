@@ -33,7 +33,7 @@ async function addSub(o){if(DEMO){subs.unshift({...o,id:'d'+Date.now(),status:'p
 // ---------- personal + brand pieces ----------
 // Hero photos: drop JPGs named <team>-<season>.jpg in /hero and list them here (see hero/README.md).
 const HERO_PHOTOS=['backwoods-winter','backwoods-spring','backwoods-summer','backwoods-fall','legends-winter','legends-spring','legends-summer','legends-fall'];
-const TIERS_DEFAULT=[{name:'Recruit',min:0},{name:'Scout',min:2500},{name:'Tracker',min:10000},{name:'Guide',min:25000},{name:'Pro Staff',min:75000}];
+const TIERS_DEFAULT=[{name:'Member',min:0},{name:'Bronze',min:2500},{name:'Silver',min:10000},{name:'Gold',min:25000},{name:'Black',min:75000}];
 function tierOf(lp){const T=(Array.isArray(tiers)&&tiers.length?tiers:TIERS_DEFAULT).filter(t=>t&&t.name).slice().sort((a,b)=>a.min-b.min);let i=0;T.forEach((t,k)=>{if((lp||0)>=t.min)i=k});return{t:T[i],next:T[i+1],rank:i+1,of:T.length}}
 const first=n=>String(n||'').trim().split(/\s+/)[0]||'there';
 const initials=n=>String(n||'?').trim().split(/\s+/).filter(Boolean).map(w=>w[0]).slice(0,2).join('').toUpperCase();

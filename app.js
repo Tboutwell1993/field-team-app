@@ -6,7 +6,7 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const fmtN=v=>(Number(v)||0).toLocaleString();
 const fmtD=s=>{if(!s)return'';const d=new Date(String(s).length===10?s+'T12:00':s);return isNaN(d)?esc(s):d.toLocaleDateString(undefined,{month:'short',day:'numeric'})};
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-let sb=null, me=null, missions=[], subs=[], hist=[], pays=[], tab='tasks', email='';
+let prelaunch=false, sb=null, me=null, missions=[], subs=[], hist=[], pays=[], tab='tasks', email='';
 
 // ---------- data layer (Supabase, or sample data when not set up yet) ----------
 const demo={me:{id:'demo',name:'Sample Ambassador',teams:[TEAM],path:'dealer',dealer:'Sample Feed & Seed',points_balance:5200,lifetime_points:12400,rebate_points:4500,rebate_rate:30},
@@ -15,6 +15,7 @@ const demo={me:{id:'demo',name:'Sample Ambassador',teams:[TEAM],path:'dealer',de
 async function load(){
  if(DEMO){me=demo.me;missions=demo.missions;subs=demo.subs;hist=demo.hist;return}
  const a=await sb.from('ambassadors').select('*').maybeSingle();if(a.error)throw a.error;me=a.data;if(!me)return;
+ const st=await sb.from('settings').select('prelaunch').maybeSingle();prelaunch=!!st.data?.prelaunch;
  const [m,s,h,p]=await Promise.all([sb.from('missions').select('*').order('points'),sb.from('submissions').select('*').order('created_at',{ascending:false}).limit(100),sb.from('history').select('*').order('date',{ascending:false}).limit(100),sb.from('payouts').select('*').order('created_at',{ascending:false}).limit(50)]);
  for(const r of [m,s,h])if(r.error)throw r.error;pays=p.error?[]:p.data;
  missions=m.data.filter(x=>!x.teams?.length||x.teams.includes(TEAM));subs=s.data;hist=h.data}
@@ -43,7 +44,7 @@ function notOnRoster(){main.innerHTML=`<div class="hero center"><h1>Not on the r
 async function signOut(){if(sb)await sb.auth.signOut();me=null;signIn('email')}
 const mName=s=>s.kind==='receipt'?'Rebate receipt'+(s.branded_total?' · $'+Number(s.branded_total).toFixed(2):''):(missions.find(m=>m.id===s.mission_id)?.title||s.title||'Task');
 const lim={once:'once',week:'once a week',month:'once a month'};const limTxt=m=>m.limit_rule==='once'?'once':(m.limit_rule==='week'||m.limit_rule==='month')?((m.limit_count||1)>1?m.limit_count+' times a '+m.limit_rule:lim[m.limit_rule]):'';
-function render(){header();$('nav').hidden=false;
+function render(){if(prelaunch)return socialForm(true);header();$('nav').hidden=false;
  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===tab));
  if(tab==='tasks'){main.innerHTML=`<h1>Tasks</h1><p class="mute">Pick one, add your proof and send it. Derek reviews it and the points land here.</p>${missions.map(m=>`<button class="task" data-m="${esc(m.id)}"><span>${esc(m.title)}<br><small class="mute">${m.social_platform?'Automatic · no proof needed':esc(m.type||'')}${limTxt(m)?' · '+limTxt(m):''}</small></span><b>+${fmtN(m.points)}</b></button>`).join('')||'<div class="card mute">No open tasks right now.</div>'}`}
  if(tab==='rebate')main.innerHTML=rebateView();
@@ -70,17 +71,19 @@ function socialTask(m){const [P,f,what]=SOC[m.social_platform]||[m.social_platfo
  ${have?`<p>We're matching comments from <b>${esc(f==='fb_name'?have:'@'+have)}</b>.</p>`:`<p class="err">Add ${what} first, or we can't tell the comment is yours.</p>`}
  <button class="pri" id="gosoc">${have?'Change':'Add'} ${what}</button><p></p><button type="button" id="cancel">Back</button></div>`;
  $('#cancel').onclick=()=>render();$('#gosoc').onclick=()=>socialForm()}
-function socialForm(){main.innerHTML=`<h1>Your social accounts</h1><p class="mute">So the app can credit your comments automatically. Only Derek sees these.</p>
+function socialForm(pre){if(pre){$('header .pts').innerHTML='';$('nav').hidden=true}
+ main.innerHTML=`${pre?`<div class="card"><b>Welcome to the new ${BR} Field Team app.</b><p>We're moving the program here soon. For now, keep logging your tasks in BrandChamp like always.</p><p>One thing to do today: add your social accounts below. Once we switch over, your comments on our Instagram and YouTube posts will earn points automatically, with no screenshots.</p></div>`:''}<h1>Your social accounts</h1><p class="mute">So the app can credit your comments automatically. Only Derek sees these.</p>
  <form id="sf" class="card"><label for="s_ig">Instagram handle</label><input id="s_ig" placeholder="@yourname" autocapitalize="none" value="${esc(me.ig_handle?'@'+me.ig_handle:'')}">
  <label for="s_fb">Name on your Facebook account</label><input id="s_fb" placeholder="${esc(me.name||'')}" value="${esc(me.fb_name||'')}"><small class="mute">Leave blank if it's the same as ${esc(me.name||'your name here')}.</small>
  <label for="s_yt">YouTube handle</label><input id="s_yt" placeholder="@yourchannel" autocapitalize="none" value="${esc(me.youtube_handle?'@'+me.youtube_handle:'')}">
  <label for="s_tt">TikTok handle</label><input id="s_tt" placeholder="@yourname" autocapitalize="none" value="${esc(me.tiktok_handle?'@'+me.tiktok_handle:'')}">
- <p></p><button class="pri">Save</button><p></p><button type="button" id="cancel">Back</button><p class="err" id="serr"></p></form>`;
- $('#cancel').onclick=()=>render();
+ <p></p><button class="pri">Save</button>${pre?'':'<p></p><button type="button" id="cancel">Back</button>'}<p class="err" id="serr"></p></form>${pre&&!DEMO?'<p></p><button id="out">Sign out</button>':''}`;
+ $('#cancel')&&($('#cancel').onclick=()=>render());$('#out')&&($('#out').onclick=signOut);
  $('#sf').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('.pri');b.disabled=true;
   const v=id=>$(id).value.trim();
   try{if(DEMO){Object.assign(me,{ig_handle:v('#s_ig').replace(/^@/,'').toLowerCase()||null,fb_name:v('#s_fb')||null,youtube_handle:v('#s_yt').replace(/^@/,'').toLowerCase()||null,tiktok_handle:v('#s_tt').replace(/^@/,'').toLowerCase()||null})}
    else{const r=await sb.rpc('set_my_socials',{ig:v('#s_ig'),tiktok:v('#s_tt'),fb:v('#s_fb'),yt:v('#s_yt')});if(r.error)throw r.error;await load()}
+   if(pre){socialForm(true);main.insertAdjacentHTML('afterbegin','<p class="ok" role="status">Saved. Thanks! You\'re all set for the switch.</p>');scrollTo(0,0);return}
    done('Saved. Your comments will be credited automatically.')}
   catch(err){b.disabled=false;$('#serr').textContent=err.message||'Could not save. Try again.'}}}
 function taskForm(m){if(m.social_platform)return socialTask(m);main.innerHTML=`<h1>${esc(m.title)}</h1><p class="mute">${esc(m.description||'')}</p><p><b>+${fmtN(m.points)} points</b></p>

@@ -1,6 +1,7 @@
 // Director-only. Finishes "Connect Facebook & Instagram": swaps the Facebook Login code for a
 // long-lived token, then saves each Page (and its linked Instagram business account) with a
 // Page token, which does not expire. Also: set_brand, enable, disconnect.
+// Turning an account on needs the owner: other directors' requests are emailed to the owner (social_approvals).
 // Secrets: META_APP_ID, META_APP_SECRET, YOUTUBE_API_KEY. add_youtube saves a channel by its @handle.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
@@ -24,6 +25,37 @@ Deno.serve(async (req) => {
   if (!ok) return json({ error: "Directors only." }, 403);
   const db = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   const body = await req.json().catch(() => ({}));
+  // Only the owner (Trent) turns accounts on directly. A director's "turn on" becomes a request
+  // that the owner approves from the email link or the director page.
+  const { data: owner } = await user.rpc("is_owner");
+  const me = (await user.auth.getUser()).data.user?.email || "a director";
+  async function requestApproval(ids: string[]) {
+    if (!ids.length) return null;
+    const { data: cur } = await db.from("social_accounts").select("id,platform,name,brand,pending_request").in("id", ids);
+    const todo = (cur || []).filter((a) => !a.pending_request);
+    if (!todo.length) return "already";
+    const tok = Array.from(crypto.getRandomValues(new Uint8Array(24)), (b) => b.toString(16).padStart(2, "0")).join("");
+    const hash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(tok))), (b) => b.toString(16).padStart(2, "0")).join("");
+    const ins = await db.from("social_approvals").insert({ account_ids: todo.map((a) => a.id), requested_by: me, token_hash: hash }).select("id").single();
+    if (ins.error) throw new Error(ins.error.message);
+    await db.from("social_accounts").update({ pending_request: ins.data.id }).in("id", todo.map((a) => a.id));
+    const { data: owners } = await db.from("admins").select("email,name").eq("role", "owner");
+    const { data: who } = await db.from("admins").select("name").ilike("email", me).maybeSingle();
+    const key = Deno.env.get("RESEND_API_KEY");
+    const link = `https://fieldteam.jandjbagging.com/approve/?r=${ins.data.id}#t=${tok}`;
+    const P: Record<string, string> = { facebook: "Facebook", instagram: "Instagram", youtube: "YouTube", tiktok: "TikTok" };
+    const B: Record<string, string> = { backwoods: "Backwoods", legends: "Legends" };
+    const esc = (v: string) => String(v ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
+    const items = todo.map((a) => `<li>${P[a.platform] || a.platform}: <b>${esc(a.name)}</b> (${B[a.brand] || a.brand})</li>`).join("");
+    if (key && owners?.length) {
+      const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ from: "J&J Field Team <fieldteam@fieldteam.jandjbagging.com>", to: owners.map((o) => o.email),
+          subject: `Approve: ${who?.name || me} wants to turn on ${todo.length === 1 ? P[todo[0].platform] + " " + todo[0].name : todo.length + " social accounts"}`,
+          html: `<div style="font-family:Arial,sans-serif;font-size:15px;color:#1c1e1c;max-width:520px"><p>${esc(who?.name || me)} asked to start counting ambassador comments on:</p><ul>${items}</ul><p>Nothing changes until you approve.</p><p><a href="${link}" style="display:inline-block;background:#1c1e1c;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:bold">Review and approve</a></p><p style="color:#57584f;font-size:13px">You can also approve it on the Social tab of the director page.</p></div>` }) });
+      if (!r.ok) console.error("approval email failed", r.status, await r.text());
+    }
+    return ins.data.id;
+  }
   try {
     if (body.action === "set_brand") {
       if (!["backwoods", "legends"].includes(body.brand)) throw new Error("Unknown brand.");
@@ -31,8 +63,12 @@ Deno.serve(async (req) => {
       return json({ ok: true });
     }
     if (body.action === "enable") {
-      await db.from("social_accounts").update({ active: true }).eq("id", body.id).not("token", "is", null);
-      return json({ ok: true });
+      const { data: a } = await db.from("social_accounts").select("active,token").eq("id", body.id).maybeSingle();
+      if (!a?.token) throw new Error("This account needs to be connected again first.");
+      if (a.active) return json({ ok: true });
+      if (owner) { await db.from("social_accounts").update({ active: true, pending_request: null }).eq("id", body.id); return json({ ok: true }); }
+      await requestApproval([body.id]);
+      return json({ pending: true });
     }
     if (body.action === "add_youtube") {
       const key = Deno.env.get("YOUTUBE_API_KEY");
@@ -44,10 +80,14 @@ Deno.serve(async (req) => {
       if (!r.ok || b.error) throw new Error(b.error?.message || `YouTube ${r.status}`);
       const ch = b.items?.[0];
       if (!ch) throw new Error(`No YouTube channel found for ${h}.`);
-      const up = await db.from("social_accounts").upsert({ id: `youtube:${ch.id}`, platform: "youtube", brand: body.brand, account_id: ch.id, name: ch.snippet?.title || h,
-        token: "api-key", active: true, connected_at: new Date().toISOString(), last_error: null });
+      const yid = `youtube:${ch.id}`;
+      const { data: was } = await db.from("social_accounts").select("active").eq("id", yid).maybeSingle();
+      const on = !!owner || !!was?.active;
+      const up = await db.from("social_accounts").upsert({ id: yid, platform: "youtube", brand: body.brand, account_id: ch.id, name: ch.snippet?.title || h,
+        token: "api-key", active: on, connected_at: new Date().toISOString(), last_error: null });
       if (up.error) throw new Error(up.error.message);
-      return json({ connected: [{ id: `youtube:${ch.id}`, platform: "youtube", name: ch.snippet?.title || h, brand: body.brand, active: true }] });
+      if (!on) await requestApproval([yid]);
+      return json({ connected: [{ id: yid, platform: "youtube", name: ch.snippet?.title || h, brand: body.brand, active: on, pending: !on }] });
     }
     if (body.action === "disconnect") {
       await db.from("social_accounts").update({ active: false, token: null }).eq("id", body.id);
@@ -83,10 +123,18 @@ Deno.serve(async (req) => {
     }
     // Keep a brand the director already set
     const { data: old } = await db.from("social_accounts").select("id,brand,active").in("id", rows.map((r) => r.id));
-    for (const r of rows) { const o = old?.find((x) => x.id === r.id); if (o) { r.brand = o.brand; r.active = o.active || r.active; } }
+    // An account that was switched off stays off. New Backwoods/Legends accounts go on right away
+    // for the owner; for a director they wait for the owner's approval.
+    const ask: string[] = [];
+    for (const r of rows) {
+      const o = old?.find((x) => x.id === r.id);
+      if (o) { r.brand = o.brand; r.active = o.active; }
+      else if (r.active && !owner) { r.active = false; ask.push(r.id); }
+    }
     const up = await db.from("social_accounts").upsert(rows);
     if (up.error) throw new Error(up.error.message);
-    return json({ connected: rows.map((r) => ({ id: r.id, platform: r.platform, name: r.name, brand: r.brand, active: r.active })) });
+    await requestApproval(ask);
+    return json({ connected: rows.map((r) => ({ id: r.id, platform: r.platform, name: r.name, brand: r.brand, active: r.active, pending: ask.includes(r.id) })) });
   } catch (e) {
     return json({ error: (e as Error).message }, 400);
   }

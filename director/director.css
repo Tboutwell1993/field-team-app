@@ -78,3 +78,5 @@ input[type=search]{min-height:42px}
 .dtag{display:block;font:italic 600 15px var(--hf);letter-spacing:.02em;color:var(--accent);white-space:nowrap;margin-top:1px}
 .dtag.big{font-size:20px;margin:6px 0 10px}
 .dsplash .dtag.big{font-size:22px;color:#D6D2C4;margin-top:8px}
+
+details.fold{margin:18px 0}details.fold>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px}details.fold>summary::-webkit-details-marker{display:none}details.fold>summary::before{content:'\25B8';font-size:14px;color:var(--mute);transition:transform .15s}details.fold[open]>summary::before{transform:rotate(90deg)}details.fold>summary h2{margin:0}details.fold>summary small{font:400 14px var(--bf,inherit)}

@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<title>Mark payouts paid · J&amp;J Field Team</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@700&family=Montserrat:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="../app.css?v=202612082050">
+<style>main{max-width:560px;margin:0 auto;padding:24px 16px 60px}table{width:100%;border-collapse:collapse;font-size:15px}td{padding:7px 0;border-bottom:1px solid var(--line)}td.n{text-align:right;white-space:nowrap}.big{font:700 28px var(--hf)}</style>
+</head><body class="backwoods">
+<header><span class="wm">J&amp;J Field Team</span></header>
+<main><p class="mute">Loading…</p></main>
+<script src="../config.js?v=202612082050"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const main=document.querySelector('main'),C=window.AMB_CONFIG;
+const sb=supabase.createClient(C.supabaseUrl,C.anonKey,{auth:{persistSession:false}});
+const bid=new URLSearchParams(location.search).get('b'),tok=new URLSearchParams(location.hash.slice(1)).get('t');
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const $$=n=>'$'+Number(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const when=d=>new Date(d).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+function fail(m){main.innerHTML=`<h1>Something's off</h1><p>${esc(m)}</p><p class="mute">Reply to the payout email and Derek can mark them paid from the director page.</p>`}
+async function load(){
+ if(!bid||!tok)return fail('This link is missing part of its address. Open it straight from the email.');
+ const {data:b,error}=await sb.rpc('get_payout_batch',{bid,tok});if(error)return fail(error.message);
+ const list=`<table>${b.rows.map(r=>`<tr><td>${esc(r.name)}<br><small class="mute">${esc(r.paypal||'')}</small></td><td class="n">${$$(r.amount)}${r.status!=='owed'?`<br><small class="mute">${esc(r.status)}</small>`:''}</td></tr>`).join('')}</table>`;
+ if(b.completed_at){main.innerHTML=`<h1>Already marked paid</h1><p>These were marked paid ${esc(when(b.completed_at))}. Nothing else to do.</p>${list}`;return}
+ main.innerHTML=`<h1>Did you pay these?</h1><p class="big">${$$(b.total)}</p><p class="mute">${b.rows.length} payout${b.rows.length>1?'s':''} from the file sent ${esc(when(b.sent_at))}.</p>${list}<p></p><button class="pri" id="go">Yes, mark these paid</button><p class="mute" style="margin-top:10px">Only the payouts listed here change. Derek sees them as paid right away.</p>`;
+ document.getElementById('go').onclick=async e=>{e.target.disabled=true;e.target.textContent='Saving…';
+  const {data:r,error}=await sb.rpc('complete_payout_batch',{bid,tok});if(error)return fail(error.message);
+  main.innerHTML=r.already?`<h1>Already marked paid</h1><p>These were marked paid ${esc(when(r.completed_at))}.</p>`:`<h1>Done. Thanks!</h1><p>${r.count} payout${r.count===1?'':'s'} marked paid. Derek will see it in the app.</p>`}}
+load();
+</script>
+</body></html>

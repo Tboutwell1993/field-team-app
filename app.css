@@ -41,12 +41,12 @@ fieldset.has{border:0;padding:0;margin:0 0 16px}fieldset.has legend{font-weight:
 body.legends .banner{--stripe:#3e6a8a;background:radial-gradient(120% 90% at 85% 0%,#1d2a35 0%,#000 65%)}
 .banner:not(.photo)::before{content:"";position:absolute;inset:0;opacity:.13;background:url(icons/backwoods-logo-white.png) no-repeat 115% 20%/70% auto}
 body.legends .banner:not(.photo)::before{background:none}
-.banner.photo{background:var(--hero) center/cover,#1c1e1c;min-height:min(62vw,320px)}
-.banner .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.35) 0%,rgba(0,0,0,0) 30%,rgba(0,0,0,.25) 50%,rgba(0,0,0,.82) 100%)}
+.banner.photo,body.legends .banner.photo{background:var(--hero) center 30%/cover,#1c1e1c;min-height:min(84vw,380px)}
+.banner .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.3) 0%,rgba(0,0,0,0) 22%,rgba(0,0,0,0) 40%,rgba(0,0,0,.7) 64%,rgba(0,0,0,.9) 100%)}
 .banner>*:not(.shade){position:relative}
 .bn-top{position:absolute!important;top:14px;left:18px;margin:0;font:700 12px var(--bf);letter-spacing:.16em;text-transform:uppercase;padding:4px 10px;border-radius:99px;background:rgba(0,0,0,.45);display:inline-flex;align-items:center;gap:7px}.bn-top::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--stripe)}
 .bn-me{display:flex;gap:14px;align-items:center}
-.hi{font:700 28px/1.1 var(--hf);margin:0 0 2px;text-shadow:0 1px 8px rgba(0,0,0,.5)}.sub{margin:0 0 6px;font-size:15px;opacity:.92}
+.hi{font:700 28px/1.1 var(--hf);margin:0 0 2px;text-shadow:0 1px 8px rgba(0,0,0,.5)}.sub{margin:0 0 6px;font-size:15px;opacity:.95;text-shadow:0 1px 6px rgba(0,0,0,.6)}
 .bn-line{margin:10px 0 0;font:italic 18px var(--hf);opacity:.92}
 .avatar{position:relative;flex:none;width:64px;height:64px;min-height:0;padding:0;border-radius:50%;border:2px solid #fff;background:#57584f;color:#fff;overflow:visible;display:grid;place-items:center;font:700 24px var(--hf)}
 body.legends .avatar{background:#3e6a8a}
@@ -63,11 +63,12 @@ svg .pf{fill:var(--pc,#57584f)}svg .ps{fill:none;stroke:#fff;stroke-width:2.5;st
 body.backwoods .prog{--stripe-c:#4f7d3a}body.legends .prog{--stripe-c:#9fc0da}
 .mcard{position:relative;border-radius:18px;padding:18px;color:#fff;aspect-ratio:1.586;max-width:420px;margin:0 auto 12px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;
  background:linear-gradient(135deg,rgba(28,30,28,.78),rgba(28,30,28,.95)),url(hero/backwoods-card.jpg) center/cover,#1c1e1c;box-shadow:0 10px 30px rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.15)}
-body.legends .mcard{background:linear-gradient(135deg,#1d2a35,#000 70%);border-color:#3e6a8a}
+body.legends .mcard{background:linear-gradient(135deg,rgba(10,16,22,.72),rgba(0,0,0,.92)),url(hero/legends-card.jpg) center/cover,#000;border-color:#3e6a8a}
 .mc-top{display:flex;justify-content:space-between;align-items:center}.mc-top img{height:34px;width:auto}.mc-top .wm{font:700 22px var(--hf);letter-spacing:.1em}.mc-top small{font:700 11px var(--bf);letter-spacing:.24em;opacity:.85}
 .mc-mid{display:flex;gap:14px;align-items:center}.mc-name{font:700 24px/1.1 var(--hf);margin:0}.mc-sub{margin:2px 0 0;font-size:14px;opacity:.85}
 .mc-bot{display:flex;gap:22px}.mc-bot small{display:block;font:600 10px var(--bf);letter-spacing:.16em;text-transform:uppercase;opacity:.7}.mc-bot b{font:700 15px var(--bf);letter-spacing:.04em}
 .signin-photo{margin:-18px -18px 0;height:min(56vw,300px);background:linear-gradient(180deg,rgba(0,0,0,0) 55%,var(--bg) 100%),url(hero/backwoods-signin.jpg) center/cover}
+body.legends .signin-photo{background:linear-gradient(180deg,rgba(0,0,0,0) 55%,var(--bg) 100%),url(hero/legends-signin.jpg) center 30%/cover}
 .signin-photo+.hero{padding-top:0;margin-top:-30px;position:relative}
 nav{grid-template-columns:repeat(4,1fr)}
 #splash{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:var(--brand);transition:opacity .45s}

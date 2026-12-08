@@ -6,3 +6,4 @@ A team or season without a photo gets the branded dark header instead.
 
 - `backwoods-signin.jpg`: sign-in screen
 - `backwoods-card.jpg`: membership card background
+- `legends-signin.jpg`, `legends-card.jpg`: same for Legends

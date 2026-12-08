@@ -32,7 +32,7 @@ async function addSub(o){if(DEMO){subs.unshift({...o,id:'d'+Date.now(),status:'p
 
 // ---------- personal + brand pieces ----------
 // Hero photos: drop JPGs named <team>-<season>.jpg in /hero and list them here (see hero/README.md).
-const HERO_PHOTOS=['backwoods-winter','backwoods-spring','backwoods-summer','backwoods-fall'];
+const HERO_PHOTOS=['backwoods-winter','backwoods-spring','backwoods-summer','backwoods-fall','legends-winter','legends-spring','legends-summer','legends-fall'];
 const TIERS_DEFAULT=[{name:'Recruit',min:0},{name:'Scout',min:2500},{name:'Tracker',min:10000},{name:'Guide',min:25000},{name:'Pro Staff',min:75000}];
 function tierOf(lp){const T=(Array.isArray(tiers)&&tiers.length?tiers:TIERS_DEFAULT).filter(t=>t&&t.name).slice().sort((a,b)=>a.min-b.min);let i=0;T.forEach((t,k)=>{if((lp||0)>=t.min)i=k});return{t:T[i],next:T[i+1],rank:i+1,of:T.length}}
 const first=n=>String(n||'').trim().split(/\s+/)[0]||'there';
@@ -76,7 +76,7 @@ setTimeout(hideSplash,5000);
 // ---------- screens ----------
 const header=()=>{$('header .pts').innerHTML=me?`<b>${fmtN(me.points_balance)}</b>points`:''};
 function signIn(step,msg){header();hideSplash();$('nav').hidden=true;
- main.innerHTML=`${TEAM==='backwoods'?'<div class="signin-photo" aria-hidden="true"></div>':''}<div class="hero center"><img src="${TEAM==='backwoods'?'../icons/backwoods-logo-black.png':''}" alt="" ${TEAM==='backwoods'?'':'hidden'} ><h1>${BR} Field Team</h1><p class="mute">Sign in to log tasks, send receipts and check your points.</p></div>
+ main.innerHTML=`<div class="signin-photo" aria-hidden="true"></div><div class="hero center"><img src="${TEAM==='backwoods'?'../icons/backwoods-logo-black.png':''}" alt="" ${TEAM==='backwoods'?'':'hidden'} ><h1>${BR} Field Team</h1><p class="mute">Sign in to log tasks, send receipts and check your points.</p></div>
  <form id="f" class="card">${step==='code'?`<p>We emailed a 6-digit code to <b>${esc(email)}</b>.</p><label for="code">Code</label><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" required><p></p><button class="pri">Sign in</button><p></p><button type="button" id="back">Use a different email</button>`:`<label for="em">Your email</label><input id="em" type="email" autocomplete="email" required value="${esc(email)}"><p></p><button class="pri">Email me a sign-in code</button>`}<p class="err" id="ferr">${esc(msg||'')}</p></form>`;
  if(document.body.classList.contains('legends'))main.querySelector('.hero img').hidden=true;
  $('#back')?.addEventListener('click',()=>signIn('email'));

@@ -26,10 +26,11 @@ function signIn(step,msg){$('#tabs').hidden=true;$('#pick').hidden=true;$('#out'
  <form id="f" class="card" style="text-align:left">${step==='code'?`<p>We emailed a 6-digit code to <b>${esc(myEmail)}</b>.</p><label for="code">Code</label><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" required><p></p><button class="pri">Sign in</button><p></p><button type="button" id="back">Use a different email</button>`:`<label for="em">Email</label><input id="em" type="email" autocomplete="email" required value="${esc(myEmail)}"><p></p><button class="pri">Email me a sign-in code</button>`}<p class="err">${esc(msg||'')}</p></form></div>`;
  $('#back')&&($('#back').onclick=()=>signIn('email'));
  $('#f').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('.pri');b.disabled=true;
-  try{if(step==='code'){const r=await sb.auth.verifyOtp({email:myEmail,token:$('#code').value.trim(),type:'email'});if(r.error)throw r.error;await start()}
+  try{if(step==='code'){const r=await sb.auth.verifyOtp({email:myEmail,token:$('#code').value.trim(),type:'email'});if(r.error)throw r.error;localStorage.setItem(SIGNED,Date.now());await start()}
    else{myEmail=$('#em').value.trim().toLowerCase();const r=await sb.auth.signInWithOtp({email:myEmail,options:{shouldCreateUser:true}});if(r.error)throw r.error;signIn('code')}}
   catch(err){b.disabled=false;signIn(step,errMsg(err))}}}
-async function signOut(){await sb.auth.signOut();signIn('email')}
+async function signOut(){await sb.auth.signOut();localStorage.removeItem(SIGNED);signIn('email')}
+const SIGNED='ft_dir_signed_in',MAX_AGE=30*864e5;
 
 // ---------- data ----------
 async function loadAll(){
@@ -278,5 +279,7 @@ async function start(){const {data:{user}}=await sb.auth.getUser();myEmail=user?
  main.innerHTML='<p class="mute">Loading…</p>';try{await loadAll()}catch(e){hideSplash();main.innerHTML=`<div class="card err">Couldn't load: ${esc(errMsg(e))}</div>`;return}await finishFacebook();render()}
 (async()=>{if(!C.supabaseUrl)return main.innerHTML='<div class="card err">Not configured.</div>';
  sb=window.supabase.createClient(C.supabaseUrl,C.anonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:'fieldteam-director'}});
- const {data:{session}}=await sb.auth.getSession();myEmail=session?.user?.email||'';session?start():signIn('email')})();
+ const {data:{session}}=await sb.auth.getSession();myEmail=session?.user?.email||'';
+ if(session){const t=+localStorage.getItem(SIGNED)||0;if(!t)localStorage.setItem(SIGNED,Date.now());else if(Date.now()-t>MAX_AGE){await sb.auth.signOut();localStorage.removeItem(SIGNED);return signIn('email','It has been 30 days, so please sign in again.')}}
+ session?start():signIn('email')})();
 }

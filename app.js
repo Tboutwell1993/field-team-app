@@ -82,11 +82,18 @@ function signIn(step,msg){header();hideSplash();$('nav').hidden=true;
  <form id="f" class="card">${step==='code'?`<p>We emailed a 6-digit code to <b>${esc(email)}</b>.</p><label for="code">Code</label><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" required><p></p><button class="pri">Sign in</button><p></p><button type="button" id="back">Use a different email</button>`:`<label for="em">Your email</label><input id="em" type="email" autocomplete="email" required value="${esc(email)}"><p></p><button class="pri">Email me a sign-in code</button>`}<p class="err" id="ferr">${esc(msg||'')}</p></form>`;
  $('#back')?.addEventListener('click',()=>signIn('email'));
  $('#f').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button.pri');b.disabled=true;$('#ferr').textContent='';
-  try{if(step==='code'){const r=await sb.auth.verifyOtp({email,token:$('#code').value.trim(),type:'email'});if(r.error)throw r.error;await start()}
+  try{if(step==='code'){const r=await sb.auth.verifyOtp({email,token:$('#code').value.trim(),type:'email'});if(r.error)throw r.error;localStorage.setItem(SIGNED,Date.now());await start()}
    else{email=$('#em').value.trim().toLowerCase();const r=await sb.auth.signInWithOtp({email,options:{shouldCreateUser:true}});if(r.error)throw r.error;signIn('code')}}
   catch(err){b.disabled=false;$('#ferr').textContent=err.message||'Something went wrong. Try again.'}}}
 function notOnRoster(){main.innerHTML=`<div class="hero center"><h1>Not on the roster yet</h1><p class="mute">${esc(email||'This email')} isn't set up as a ${BR} ambassador. Ask Derek to add this email to your profile, then sign in again.</p><button id="out">Sign out</button></div>`;$('#out').onclick=signOut}
-async function signOut(){if(sb)await sb.auth.signOut();me=null;signIn('email')}
+async function signOut(){if(sb)await sb.auth.signOut();localStorage.removeItem(SIGNED);me=null;signIn('email')}
+const SIGNED='ft_signed_in',MAX_AGE=30*864e5;
+// iPhone Safari clears website sign-ins after 7 days without a visit. Saved Home Screen apps keep them, so suggest that once.
+function homeTip(){const ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ const installed=navigator.standalone||matchMedia('(display-mode: standalone)').matches;if(!ios||installed||localStorage.getItem('ft_hometip'))return;
+ const d=document.createElement('div');d.className='hometip';d.setAttribute('role','note');
+ d.innerHTML=`<p><b>Keep this app one tap away.</b> Tap the Share button <span aria-hidden="true">⬆︎</span>, then <b>Add to Home Screen</b>. You'll stay signed in for 30 days.</p><button type="button" aria-label="Close tip">✕</button>`;
+ d.querySelector('button').onclick=()=>{localStorage.setItem('ft_hometip','1');d.remove()};document.body.append(d)}
 const mName=s=>s.kind==='receipt'?'Rebate receipt'+(s.branded_total?' · $'+Number(s.branded_total).toFixed(2):''):(missions.find(m=>m.id===s.mission_id)?.title||s.title||'Task');
 const lim={once:'once',week:'once a week',month:'once a month'};const limTxt=m=>m.limit_rule==='once'?'once':(m.limit_rule==='week'||m.limit_rule==='month')?((m.limit_count||1)>1?m.limit_count+' times a '+m.limit_rule:lim[m.limit_rule]):'';
 function render(){if(prelaunch)return socialForm(true);header();$('nav').hidden=false;
@@ -156,6 +163,9 @@ async function start(){try{await load()}catch(err){hideSplash();main.innerHTML=`
 (async()=>{
  if(DEMO){document.body.insertAdjacentHTML('afterbegin','<div class="demo">Preview with sample data. Nothing you send is saved.</div>');return start()}
  sb=window.supabase.createClient(C.supabaseUrl,C.anonKey,{auth:{persistSession:true,autoRefreshToken:true}});
- const {data:{session}}=await sb.auth.getSession();email=session?.user?.email||'';session?start():signIn('email')})();
+ const {data:{session}}=await sb.auth.getSession();email=session?.user?.email||'';
+ // Stay signed in for 30 days after entering a code, then ask for a new one.
+ if(session){const t=+localStorage.getItem(SIGNED)||0;if(!t)localStorage.setItem(SIGNED,Date.now());else if(Date.now()-t>MAX_AGE){await sb.auth.signOut();localStorage.removeItem(SIGNED);return signIn('email','It has been 30 days, so please sign in again.')}}
+ session?start():signIn('email');homeTip()})();
 if('serviceWorker'in navigator&&!DEMO)navigator.serviceWorker.register('../sw.js').catch(()=>{});
 }

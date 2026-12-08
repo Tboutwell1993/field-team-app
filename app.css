@@ -91,3 +91,4 @@ body.legends header img{height:62px;margin:-6px 0}
 #splash img.lg{width:min(260px,64vw)}
 body.legends .mc-top img{height:58px}
 body.legends .hero img{width:min(230px,62%)}
+input[type=radio],input[type=checkbox]{accent-color:var(--accent)}

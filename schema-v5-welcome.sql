@@ -127,3 +127,6 @@ select cron.schedule('welcome-refresh','10 8 * * *','select public.welcome_refre
 -- Applied as migration welcome_intro_post: settings.welcome.intro=true, mission welcome_intro (250 pts, once, Derek reviews),
 -- welcome_due() requires the approved intro when intro is on, trigger welcome_on_intro creates the kit when the intro is approved.
 -- Hat choices loaded from backwoodshunt.com/collections/apparel (22 Backwoods hats; photo_path holds the Shopify CDN URL).
+
+-- 2026-12-08 (Trent): collect every member's shirt size up front, then order custom shirts by count + 10%.
+-- Migration shirt_size_profile: ambassadors.shirt_size, rpc set_my_shirt_size(size), trigger welcome_kit_size_sync.

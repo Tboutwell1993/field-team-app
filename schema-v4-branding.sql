@@ -11,3 +11,4 @@ alter table settings add column if not exists tiers jsonb not null default
 -- Member directory (2026-12-08, migration member_directory): security definer member_directory() returns only
 -- id, name, teams, dealer, leg_dealer, town (location), photo_path, rank (null while prelaunch), director flag,
 -- social handles and joined, for active non-staff members plus directors. Callable by ambassadors and admins only.
+-- Phone + text consent (2026-12-08, migration ambassador_phone_sms_consent): sms_ok, sms_ok_at; set_my_phone(phone, sms) stores +1XXXXXXXXXX, US 10-digit only.

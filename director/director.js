@@ -155,7 +155,7 @@ async function ambDetail(id){const a=amb(id);
  const L=[...S.subs.filter(s=>s.ambassador_id===id).map(s=>({d:s.created_at,t:misName(s),r:`<span class="pill ${esc(s.status)}">${s.status==='approved'?(s.kind==='receipt'?fmt$(s.rebate_amount):'+'+fmtN(s.points)):esc(s.status)}</span>`})),
   ...hist.map(h=>({d:h.date,t:h.label,r:h.points?`<b>${h.points>0?'+':''}${fmtN(h.points)}</b>`:''})),
   ...S.pay.filter(p=>p.ambassador_id===id).map(p=>({d:p.paid_at||p.created_at,t:'Payout: '+(p.source||''),r:`${fmt$(p.amount)} <span class="pill ${p.status==='paid'?'approved':p.status==='owed'?'pending':'rejected'}">${esc(p.status)}</span>`}))].sort((x,y)=>String(y.d).localeCompare(String(x.d)));
- dialogOpen(`<h2>${esc(a.name)}</h2><p class="mute">${esc(a.email)}${a.phone?' · '+esc(a.phone):''}${a.location?' · '+esc(a.location):''}</p>
+ dialogOpen(`<h2>${esc(a.name)}</h2><p class="mute">${esc(a.email)}${a.phone?' · '+esc(a.phone)+(a.sms_ok?' (OK to text)':''):''}${a.location?' · '+esc(a.location):''}</p>
  <div class="kpis"><div class="kpi"><b>${fmtN(a.points_balance)}</b><span>points</span></div><div class="kpi"><b>${fmtN(a.lifetime_points)}</b><span>lifetime</span></div></div>
  <p>${(a.teams||[]).map(t=>TEAMS[t]).join(' + ')||'No team'} · ${esc(a.dealer||'No dealer')}${a.leg_dealer?' · Legends: '+esc(a.leg_dealer):''}<br><small class="mute">PayPal: ${esc(a.paypal||'none')}${a.notes?' · '+esc(a.notes):''}</small></p>
  <div class="row"><div><label for="adj">Add or take away points</label><input id="adj" type="number" step="1" placeholder="e.g. 500 or -200"></div><div><label for="adjr">Reason</label><input id="adjr" placeholder="Bonus for the expo"></div></div><p></p>

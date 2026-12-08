@@ -133,3 +133,4 @@ fieldset.hats,fieldset.sizes{border:0;padding:0;margin:0 0 14px}fieldset.hats le
 .tagb{display:inline-block;font:700 11px var(--bf);letter-spacing:.08em;text-transform:uppercase;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--mute);vertical-align:2px}.tagb.dir{border-color:var(--accent);color:var(--accent)}
 .soc{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:6px;font-size:14px}.soc a{color:var(--accent);font-weight:600;text-decoration:none}.soc span{color:var(--mute)}
 nav{grid-template-columns:repeat(5,1fr)}nav button{font-size:14px;padding:8px 2px}
+.phonebox{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}.phonebox label:first-child{margin-top:0}.phonebox small{display:block;margin-top:6px}.phonebox .chk{display:flex;gap:10px;align-items:center;font-weight:600;margin:14px 0 0}.phonebox .chk input{width:22px;min-height:22px;margin:0}

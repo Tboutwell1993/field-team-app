@@ -6,17 +6,17 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const fmtN=v=>(Number(v)||0).toLocaleString();
 const fmtD=s=>{if(!s)return'';const d=new Date(String(s).length===10?s+'T12:00':s);return isNaN(d)?esc(s):d.toLocaleDateString(undefined,{month:'short',day:'numeric'})};
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-let prelaunch=false, sb=null, me=null, missions=[], subs=[], hist=[], pays=[], tab='tasks', email='';
+let prelaunch=false, tiers=null, sb=null, me=null, missions=[], subs=[], hist=[], pays=[], tab='tasks', email='';
 
 // ---------- data layer (Supabase, or sample data when not set up yet) ----------
-const demo={me:{id:'demo',name:'Sample Ambassador',teams:[TEAM],path:'dealer',dealer:'Sample Feed & Seed',points_balance:5200,lifetime_points:12400,rebate_points:4500,rebate_rate:30},
+const demo={me:{id:'demo',name:'Sample Ambassador',teams:[TEAM],path:'dealer',dealer:'Sample Feed & Seed',points_balance:3200,lifetime_points:12400,rebate_points:4500,rebate_rate:30,member_no:24,joined:'2023-04-20'},
  missions:[{id:'m0',title:'Comment on our latest Instagram post',points:50,type:'Social post',limit_rule:'week',limit_count:12,social_platform:'instagram',description:'Leave a real comment on any of our recent Instagram posts. Points land automatically.'},{id:'m1',title:'Share a product post on Facebook',points:100,type:'Social post',limit_rule:'week',description:'Share any '+BR+' post and screenshot it.'},{id:'m2',title:'Shelf photo at your dealer',points:500,type:'Event / store visit',limit_rule:'month',description:'Snap the '+BR+' section at your dealer. Note anything out of stock.'},{id:'m3',title:'Field video using our product',points:1500,type:'Video / reel',limit_rule:'month',description:'Post a reel or video showing the product in use.'}],
  subs:[{id:'s1',kind:'task',mission_id:'m1',status:'approved',points:100,created_at:new Date(Date.now()-864e5*3).toISOString()},{id:'s2',kind:'task',mission_id:'m2',status:'pending',created_at:new Date(Date.now()-864e5).toISOString()}],hist:[]};
 async function load(){
  if(DEMO){me=demo.me;missions=demo.missions;subs=demo.subs;hist=demo.hist;return}
  const mid=await sb.rpc('my_ambassador_id');if(mid.error)throw mid.error;if(!mid.data){me=null;return}
  const a=await sb.from('ambassadors').select('*').eq('id',mid.data).maybeSingle();if(a.error)throw a.error;me=a.data;if(!me)return;
- const st=await sb.from('settings').select('prelaunch').limit(1).maybeSingle();prelaunch=!!st.data?.prelaunch;
+ const st=await sb.from('settings').select('*').limit(1).maybeSingle();prelaunch=!!st.data?.prelaunch;tiers=st.data?.tiers||null;
  const [m,s,h,p]=await Promise.all([sb.from('missions').select('*').order('points'),sb.from('submissions').select('*').eq('ambassador_id',me.id).order('created_at',{ascending:false}).limit(100),sb.from('history').select('*').eq('ambassador_id',me.id).order('date',{ascending:false}).limit(100),sb.from('payouts').select('*').eq('ambassador_id',me.id).order('created_at',{ascending:false}).limit(50)]);
  for(const r of [m,s,h])if(r.error)throw r.error;pays=p.error?[]:p.data;
  missions=m.data.filter(x=>!x.teams?.length||x.teams.includes(TEAM));subs=s.data;hist=h.data}
@@ -30,10 +30,53 @@ async function upload(file){if(DEMO)return'demo/'+file.name;file=await shrink(fi
 async function addSub(o){if(DEMO){subs.unshift({...o,id:'d'+Date.now(),status:'pending',created_at:new Date().toISOString()});return}
  const r=await sb.from('submissions').insert({...o,ambassador_id:me.id});if(r.error)throw r.error;await load()}
 
+// ---------- personal + brand pieces ----------
+// Hero photos: drop JPGs named <team>-<season>.jpg in /hero and list them here (see hero/README.md).
+const HERO_PHOTOS=['backwoods-winter','backwoods-spring','backwoods-summer','backwoods-fall'];
+const TIERS_DEFAULT=[{name:'Recruit',min:0},{name:'Scout',min:2500},{name:'Tracker',min:10000},{name:'Guide',min:25000},{name:'Pro Staff',min:75000}];
+function tierOf(lp){const T=(Array.isArray(tiers)&&tiers.length?tiers:TIERS_DEFAULT).filter(t=>t&&t.name).slice().sort((a,b)=>a.min-b.min);let i=0;T.forEach((t,k)=>{if((lp||0)>=t.min)i=k});return{t:T[i],next:T[i+1],rank:i+1,of:T.length}}
+const first=n=>String(n||'').trim().split(/\s+/)[0]||'there';
+const initials=n=>String(n||'?').trim().split(/\s+/).filter(Boolean).map(w=>w[0]).slice(0,2).join('').toUpperCase();
+const photoUrl=()=>!me?'':DEMO?(me._photo||''):me.photo_path?C.supabaseUrl+'/storage/v1/object/public/avatars/'+me.photo_path.split('/').map(encodeURIComponent).join('/'):'';
+const myDealer=()=>me&&(TEAM==='legends'&&me.leg_dealer?me.leg_dealer:me.dealer);
+const memberNo=()=>(TEAM==='legends'?'LFT':'BFT')+'-'+String(me.member_no||0).padStart(4,'0');
+const SEASONS={backwoods:{winter:['Late season','Keep the plots and feeders full.'],spring:['Planting season','Get the plots in the ground.'],summer:['Summer scouting','Feed them now. Hunt them this fall.'],fall:['Hunting season','Time to put in the work.']},
+ legends:{winter:['Duck season','Fuel for long, cold retrieves.'],spring:['Training season','Build the dog you want this fall.'],summer:['Summer conditioning','Keep them lean and ready.'],fall:['Bird season','Fuel the work.']}};
+const season=()=>{const m=new Date().getMonth();return m<2||m===11?'winter':m<5?'spring':m<8?'summer':'fall'};
+const greet=()=>{const h=new Date().getHours();return h<12?'Good morning':h<17?'Good afternoon':'Good evening'};
+function avatar(cls){const u=photoUrl();return`<button type="button" class="avatar ${cls||''}" aria-label="${u?'Change':'Add'} your photo">${u?`<img src="${esc(u)}" alt="">`:`<span>${esc(initials(me.name))}</span>`}<i aria-hidden="true">${u?'✎':'+'}</i></button>`}
+function patch(rank){const ch=Array.from({length:Math.max(1,rank)},(_,k)=>`<path d="M30 ${58-k*9} l20 -9 l20 9" />`).join('');
+ return`<svg viewBox="0 0 100 110" aria-hidden="true"><path class="pf" d="M14 8h72l8 10v46l-44 40l-44-40V18z"/><path class="ps" d="M19 14h62l6 7v41l-37 34l-37-34V21z"/><g class="pc">${ch}</g></svg>`}
+function banner(){const s=season(),[title,line]=SEASONS[TEAM][s],tr=tierOf(me.lifetime_points),ph=HERO_PHOTOS.includes(TEAM+'-'+s);
+ return`<section class="banner ${ph?'photo':''}" data-season="${s}" ${ph?`style="--hero:url('${new URL('../hero/'+TEAM+'-'+s+'.jpg',location.href).href}')"`:''}><div class="shade"></div>
+  <p class="bn-top">${esc(title)}</p>
+  <div class="bn-me">${avatar()}<div><p class="hi">${greet()}, ${esc(first(me.name))}</p><p class="sub">${BR} Field Team${myDealer()?' · '+esc(myDealer()):''}</p>
+  ${prelaunch?'':`<span class="badge r${Math.min(tr.rank,5)}">${patch(tr.rank)}${esc(tr.t.name)}</span>`}</div></div><p class="bn-line">${esc(line)}</p></section>`}
+function rebateCard(){if(me.staff)return'';const need=me.rebate_points||4500,bal=me.points_balance||0,p=Math.min(100,Math.round(bal/need*100)),rate=me.rebate_rate||30;
+ return`<div class="card prog"><div class="prog-h"><span><b>${fmtN(bal)}</b> of ${fmtN(need)} points</span><span class="mute">${rate}% rebate</span></div>
+ <div class="meter big" role="progressbar" aria-label="Progress to your rebate" aria-valuemin="0" aria-valuemax="${need}" aria-valuenow="${Math.min(bal,need)}"><i style="width:${p}%"></i></div>
+ <small class="mute">${bal>=need?`You've earned your ${rate}% rebate. Send a receipt from the Rebate tab.`:`${fmtN(need-bal)} more points to your next rebate.`}</small></div>`}
+function tierCard(){const tr=tierOf(me.lifetime_points),lp=me.lifetime_points||0,p=tr.next?Math.max(0,Math.min(100,Math.round((lp-tr.t.min)/(tr.next.min-tr.t.min)*100))):100;
+ return`<div class="card tierc"><div class="patch r${Math.min(tr.rank,5)}">${patch(tr.rank)}</div><div class="grow"><b class="tn">${esc(tr.t.name)}</b> <small class="mute">rank ${tr.rank} of ${tr.of}</small>
+ <div class="meter"><i style="width:${p}%"></i></div><small class="mute">${tr.next?fmtN(tr.next.min-lp)+' lifetime points to '+esc(tr.next.name):'Top rank. Thanks for all you do.'} · ${fmtN(lp)} lifetime</small></div></div>`}
+function memberCard(){const tr=tierOf(me.lifetime_points),yr=me.joined?String(me.joined).slice(0,4):'';
+ return`<div class="mcard"><div class="mc-top">${TEAM==='backwoods'?'<img src="../icons/backwoods-logo-white.png" alt="Backwoods">':'<span class="wm">LEGENDS</span>'}<small>FIELD TEAM</small></div>
+ <div class="mc-mid">${avatar('lg')}<div><p class="mc-name">${esc(me.name)}</p><p class="mc-sub">${esc(myDealer()||'Online ambassador')}</p></div></div>
+ <div class="mc-bot"><div><small>Member</small><b>${memberNo()}</b></div>${yr?`<div><small>Since</small><b>${yr}</b></div>`:''}${prelaunch?'':`<div><small>Rank</small><b>${esc(tr.t.name)}</b></div>`}</div></div>
+ <p class="mute center">Show this card at ${esc(myDealer()||'your dealer')} so they know you're on the team.</p>`}
+async function pickPhoto(){const i=document.createElement('input');i.type='file';i.accept='image/*';
+ i.onchange=async()=>{const f=i.files[0];if(!f)return;try{const bmp=await createImageBitmap(f),s=Math.min(bmp.width,bmp.height),c=document.createElement('canvas');c.width=c.height=480;
+   c.getContext('2d').drawImage(bmp,(bmp.width-s)/2,(bmp.height-s)/2,s,s,0,0,480,480);const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.85));
+   if(DEMO)me._photo=URL.createObjectURL(b);else{const {data:{user}}=await sb.auth.getUser();const path=user.id+'/'+Date.now()+'.jpg';
+    const r=await sb.storage.from('avatars').upload(path,b,{contentType:'image/jpeg'});if(r.error)throw r.error;const q=await sb.rpc('set_my_photo',{p:path});if(q.error)throw q.error;me.photo_path=path}
+   prelaunch?socialForm(true):render()}catch(err){alert('Could not use that photo. Try a JPG or PNG. ('+(err.message||err)+')')}};i.click()}
+function hideSplash(){const s=document.getElementById('splash');if(s&&!s.classList.contains('gone')){s.classList.add('gone');setTimeout(()=>s.remove(),500)}}
+setTimeout(hideSplash,5000);
+
 // ---------- screens ----------
 const header=()=>{$('header .pts').innerHTML=me?`<b>${fmtN(me.points_balance)}</b>points`:''};
-function signIn(step,msg){header();$('nav').hidden=true;
- main.innerHTML=`<div class="hero center"><img src="${TEAM==='backwoods'?'../icons/backwoods-logo-black.png':''}" alt="" ${TEAM==='backwoods'?'':'hidden'} ><h1>${BR} Field Team</h1><p class="mute">Sign in to log tasks, send receipts and check your points.</p></div>
+function signIn(step,msg){header();hideSplash();$('nav').hidden=true;
+ main.innerHTML=`${TEAM==='backwoods'?'<div class="signin-photo" aria-hidden="true"></div>':''}<div class="hero center"><img src="${TEAM==='backwoods'?'../icons/backwoods-logo-black.png':''}" alt="" ${TEAM==='backwoods'?'':'hidden'} ><h1>${BR} Field Team</h1><p class="mute">Sign in to log tasks, send receipts and check your points.</p></div>
  <form id="f" class="card">${step==='code'?`<p>We emailed a 6-digit code to <b>${esc(email)}</b>.</p><label for="code">Code</label><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" required><p></p><button class="pri">Sign in</button><p></p><button type="button" id="back">Use a different email</button>`:`<label for="em">Your email</label><input id="em" type="email" autocomplete="email" required value="${esc(email)}"><p></p><button class="pri">Email me a sign-in code</button>`}<p class="err" id="ferr">${esc(msg||'')}</p></form>`;
  if(document.body.classList.contains('legends'))main.querySelector('.hero img').hidden=true;
  $('#back')?.addEventListener('click',()=>signIn('email'));
@@ -47,11 +90,12 @@ const mName=s=>s.kind==='receipt'?'Rebate receipt'+(s.branded_total?' · $'+Numb
 const lim={once:'once',week:'once a week',month:'once a month'};const limTxt=m=>m.limit_rule==='once'?'once':(m.limit_rule==='week'||m.limit_rule==='month')?((m.limit_count||1)>1?m.limit_count+' times a '+m.limit_rule:lim[m.limit_rule]):'';
 function render(){if(prelaunch)return socialForm(true);header();$('nav').hidden=false;
  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===tab));
- if(tab==='tasks'){main.innerHTML=`<h1>Tasks</h1><p class="mute">Pick one, add your proof and send it. Derek reviews it and the points land here.</p>${missions.map(m=>`<button class="task" data-m="${esc(m.id)}"><span>${esc(m.title)}<br><small class="mute">${m.social_platform?'Automatic · no proof needed':esc(m.type||'')}${limTxt(m)?' · '+limTxt(m):''}</small></span><b>+${fmtN(m.points)}</b></button>`).join('')||'<div class="card mute">No open tasks right now.</div>'}`}
+ if(tab==='tasks'){main.innerHTML=`${banner()}${rebateCard()}<h2>Tasks</h2><p class="mute">Pick one, add your proof and send it. Derek reviews it and the points land here.</p>${missions.map(m=>`<button class="task" data-m="${esc(m.id)}"><span>${esc(m.title)}<br><small class="mute">${m.social_platform?'Automatic · no proof needed':esc(m.type||'')}${limTxt(m)?' · '+limTxt(m):''}</small></span><b>+${fmtN(m.points)}</b></button>`).join('')||'<div class="card mute">No open tasks right now.</div>'}`}
  if(tab==='rebate')main.innerHTML=rebateView();
+ if(tab==='card')main.innerHTML=`<h1>Your card</h1>${memberCard()}`;
  if(tab==='me'){const need=me.rebate_points||4500,p=Math.min(100,Math.round((me.points_balance||0)/need*100));
   const L=[...subs.map(s=>({d:s.created_at,t:mName(s),r:`<span class="pill ${esc(s.status)}">${s.status==='approved'&&s.points?(s.points>0?'+':'')+fmtN(s.points):esc(s.status)}</span>`,n:s.review_note})),...hist.map(h=>({d:h.date,t:h.label,r:h.points?`<b>${h.points>0?'+':''}${fmtN(h.points)}</b>`:h.amount?`<b>$${Number(h.amount).toFixed(2)}</b>`:esc(h.status||'')})),...pays.map(p=>({d:p.paid_at||p.created_at,t:'PayPal: '+(p.source||'payout'),r:`<b>$${Number(p.amount).toFixed(2)}</b> <span class="pill ${p.status==='paid'?'approved':p.status==='owed'?'pending':'rejected'}">${p.status==='owed'?'on the way':esc(p.status)}</span>`}))].sort((a,b)=>String(b.d).localeCompare(String(a.d)));
-  main.innerHTML=`<h1>${esc(me.name)}</h1><div class="card"><b style="font:700 34px var(--hf)">${fmtN(me.points_balance)}</b> points available<div class="meter"><i style="width:${p}%"></i></div><small class="mute">${me.points_balance>=need?`You've earned your ${me.rebate_rate||30}% rebate.`:fmtN(need-me.points_balance)+' more points to your '+(me.rebate_rate||30)+'% rebate'} · ${fmtN(me.lifetime_points)} lifetime</small></div>
+  main.innerHTML=`<h1>${esc(me.name)}</h1>${tierCard()}<div class="card"><b style="font:700 34px var(--hf)">${fmtN(me.points_balance)}</b> points available<div class="meter"><i style="width:${p}%"></i></div><small class="mute">${me.points_balance>=need?`You've earned your ${me.rebate_rate||30}% rebate.`:fmtN(need-me.points_balance)+' more points to your '+(me.rebate_rate||30)+'% rebate'}</small></div>
   <button id="socbtn">Your social accounts${[me.ig_handle,me.youtube_handle,me.tiktok_handle].filter(Boolean).length?'':' (add them to earn comment points)'}</button><p></p>
   ${me.dealer?`<p class="mute">Your dealer: <b>${esc(TEAM==='legends'&&me.leg_dealer?me.leg_dealer:me.dealer)}</b></p>`:''}
   <h2>History</h2><ul class="feed card">${L.map(h=>`<li><span>${esc(h.t)}<br><small class="mute">${fmtD(h.d)}${h.n?' · '+esc(h.n):''}</small></span>${h.r}</li>`).join('')||'<li class="mute">Nothing yet. Pick a task to get started.</li>'}</ul>
@@ -73,9 +117,9 @@ function socialTask(m){const [P,f,what]=SOC[m.social_platform]||[m.social_platfo
  <button class="pri" id="gosoc">${have?'Change':'Add'} ${what}</button><p></p><button type="button" id="cancel">Back</button></div>`;
  $('#cancel').onclick=()=>render();$('#gosoc').onclick=()=>socialForm()}
 function socialForm(pre){if(pre){$('header .pts').innerHTML='';$('nav').hidden=true}
- main.innerHTML=`${pre?`<div class="card"><b>Welcome to the new ${BR} Field Team app.</b><p>We're moving the program here soon. For now, keep logging your tasks in BrandChamp like always.</p><p>One thing to do today: add your social accounts below. Once we switch over, your comments on our Instagram, Facebook, TikTok and YouTube posts will earn points automatically, with no screenshots.</p></div>`:''}<h1>Your social accounts</h1><p class="mute">So the app can credit your comments automatically. Only Derek sees these.</p>
+ main.innerHTML=`${pre?`${banner()}<div class="card"><b>Welcome, ${esc(first(me.name))}. This is your new ${BR} Field Team app.</b><p>We're moving the program here soon. For now, keep logging your tasks in BrandChamp like always.</p><p>One thing to do today: add your social accounts below. Once we switch over, your comments on our Instagram, Facebook, TikTok and YouTube posts will earn points automatically, with no screenshots.</p></div>`:''}<h1>Your social accounts</h1><p class="mute">So the app can credit your comments automatically. Only Derek sees these.</p>
  <form id="sf" class="card">${[['ig','Instagram','Instagram handle','@yourname',me.ig_handle?'@'+me.ig_handle:''],['fb','Facebook','Name on your Facebook account','Your name as it shows on Facebook',me.fb_name||''],['yt','YouTube','YouTube handle','@yourchannel',me.youtube_handle?'@'+me.youtube_handle:''],['tt','TikTok','TikTok handle','@yourname',me.tiktok_handle?'@'+me.tiktok_handle:'']].map(([k,P,L,ph,val])=>`<fieldset class="has" data-k="${k}"><legend>Do you have ${P==='Instagram'?'an':'a'} ${P} account?</legend><label class="chk"><input type="radio" name="h_${k}" value="y" required ${val?'checked':''}> Yes</label> <label class="chk"><input type="radio" name="h_${k}" value="n"> No</label><div class="hv" ${val?'':'hidden'}><label for="s_${k}">${L}</label><input id="s_${k}" placeholder="${esc(ph)}" autocapitalize="none" value="${esc(val)}" ${val?'required':''}></div></fieldset>`).join('')}
- <p></p><button class="pri">Save</button>${pre?'':'<p></p><button type="button" id="cancel">Back</button>'}<p class="err" id="serr"></p></form>${pre&&!DEMO?'<p></p><button id="out">Sign out</button>':''}`;
+ <p></p><button class="pri">Save</button>${pre?'':'<p></p><button type="button" id="cancel">Back</button>'}<p class="err" id="serr"></p></form>${pre?`<h2>Your Field Team card</h2>${memberCard()}`:''}${pre&&!DEMO?'<p></p><button id="out">Sign out</button>':''}`;
  $('#cancel')&&($('#cancel').onclick=()=>render());$('#out')&&($('#out').onclick=signOut);
  document.querySelectorAll('#sf .has').forEach(f=>f.onchange=()=>{const y=f.querySelector('input[value=y]').checked,box=f.querySelector('.hv'),i=box.querySelector('input');box.hidden=!y;i.required=y;if(y&&!i.value)i.focus()});
  $('#sf').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('.pri');b.disabled=true;
@@ -97,6 +141,7 @@ function taskForm(m){if(m.social_platform)return socialTask(m);main.innerHTML=`<
 function preview(i,p){$(i).onchange=()=>{const f=$(i).files[0],im=$(p);if(f&&/^image\//.test(f.type)){im.src=URL.createObjectURL(f);im.hidden=false}else im.hidden=true}}
 function done(t){tab='me';render();main.insertAdjacentHTML('afterbegin',`<p class="ok" role="status">${esc(t)}</p>`);scrollTo(0,0)}
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+ if(t.classList.contains('avatar'))return pickPhoto();
  if(t.dataset.tab){tab=t.dataset.tab;render();scrollTo(0,0);if(tab==='rebate'&&$('#rf'))bindRebate()}
  if(t.dataset.m)taskForm(missions.find(m=>m.id===t.dataset.m))});
 function bindRebate(){preview('#r_photo','#r_prev');$('#rf').onsubmit=async e=>{e.preventDefault();const f=$('#r_photo').files[0],tot=Number($('#r_total').value);
@@ -105,8 +150,8 @@ function bindRebate(){preview('#r_photo','#r_prev');$('#rf').onsubmit=async e=>{
  try{const proof_path=await upload(f);await addSub({kind:'receipt',dealer:$('#r_dealer').value.trim(),receipt_date:$('#r_date').value,branded_total:tot,note:$('#r_note').value.trim()||null,proof_path});done('Receipt sent. Derek will review it and pay your rebate by PayPal.')}
  catch(err){b.disabled=false;b.textContent='Send receipt';$('#rerr').textContent=err.message||'Could not send. Try again.'}}}
 
-async function start(){try{await load()}catch(err){main.innerHTML=`<div class="card err">Couldn't load your account: ${esc(err.message||err)}</div>`;return}
- if(!me)return notOnRoster();render()}
+async function start(){try{await load()}catch(err){hideSplash();main.innerHTML=`<div class="card err">Couldn't load your account: ${esc(err.message||err)}</div>`;return}
+ hideSplash();if(!me)return notOnRoster();render()}
 (async()=>{
  if(DEMO){document.body.insertAdjacentHTML('afterbegin','<div class="demo">Preview with sample data. Nothing you send is saved.</div>');return start()}
  sb=window.supabase.createClient(C.supabaseUrl,C.anonKey,{auth:{persistSession:true,autoRefreshToken:true}});

@@ -196,15 +196,22 @@ function socialForm(pre){if(pre){$('header .pts').innerHTML='';$('nav').hidden=t
  <div class="phonebox"><label for="s_ph">Cell phone number</label><input id="s_ph" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="(601) 555-1234" required value="${esc(fmtPh(me.phone))}">
  <small class="mute">Only Derek and J&amp;J staff see this. It's never shown to other members.</small>
  <label class="chk"><input type="checkbox" id="s_sms" ${me.sms_ok?'checked':''}> OK to text me Field Team updates</label></div>
+ <div class="phonebox"><label for="s_ob">Other brands you represent (optional)</label><small class="mute" style="margin:0 0 8px">Any other company you're on pro staff or a field team for. Only Derek sees this.</small>
+ <div class="obrow"><input id="s_ob" placeholder="Brand name" autocapitalize="words" maxlength="60"><button type="button" id="s_obadd">Add</button></div><div class="obtags" id="obtags"></div></div>
  <p></p><button class="pri">Save</button>${pre?'':'<p></p><button type="button" id="cancel">Back</button>'}<p class="err" id="serr"></p></form>${pre?`<h2>Your Field Team card</h2>${memberCard()}<button type="button" id="meet" class="pri">Meet the Field Team</button>`:''}${pre&&!DEMO?'<p></p><button id="out">Sign out</button>':''}`;
  $('#cancel')&&($('#cancel').onclick=()=>render());$('#out')&&($('#out').onclick=signOut);$('#meet')&&($('#meet').onclick=()=>{members(true);scrollTo(0,0)});
+ let ob=[...(me.other_brands||[])];const drawOb=()=>{$('#obtags').innerHTML=ob.map((b,i)=>`<span class="obtag">${esc(b)}<button type="button" data-obx="${i}" aria-label="Remove ${esc(b)}">✕</button></span>`).join('');$('#obtags').querySelectorAll('[data-obx]').forEach(x=>x.onclick=()=>{ob.splice(+x.dataset.obx,1);drawOb()})};
+ const addOb=()=>{const v=$('#s_ob').value.trim();if(v&&!ob.some(b=>b.toLowerCase()===v.toLowerCase())&&ob.length<20)ob.push(v);$('#s_ob').value='';drawOb()};
+ $('#s_obadd').onclick=addOb;$('#s_ob').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();addOb()}};drawOb();
  document.querySelectorAll('#sf .has').forEach(f=>f.onchange=()=>{const y=f.querySelector('input[value=y]').checked,box=f.querySelector('.hv'),i=box.querySelector('input');box.hidden=!y;i.required=y;if(y&&!i.value)i.focus()});
  $('#sf').onsubmit=async e=>{e.preventDefault();if(!hasPhoto()){$('#pherr').textContent='Add your profile photo first.';$('#sf .np').scrollIntoView({behavior:'smooth',block:'center'});return}
   const ph=phDigits($('#s_ph').value),sms=$('#s_sms').checked;if(!ph){$('#serr').textContent='Enter a 10-digit US cell number.';$('#s_ph').focus();return}const b=e.target.querySelector('.pri');b.disabled=true;
   const v=id=>{const i=$(id);return i.closest('.hv').hidden?'':i.value.trim()};
   const ssz=e.target.ssz?.value||null;
-  try{if(DEMO){me.phone='+1'+ph;me.sms_ok=sms;me.shirt_size=ssz||me.shirt_size;Object.assign(me,{ig_handle:v('#s_ig').replace(/^@/,'').toLowerCase()||null,fb_name:v('#s_fb')||null,youtube_handle:v('#s_yt').replace(/^@/,'').toLowerCase()||null,tiktok_handle:v('#s_tt').replace(/^@/,'').toLowerCase()||null})}
+  if($('#s_ob').value.trim())addOb();
+  try{if(DEMO){me.other_brands=[...ob];me.phone='+1'+ph;me.sms_ok=sms;me.shirt_size=ssz||me.shirt_size;Object.assign(me,{ig_handle:v('#s_ig').replace(/^@/,'').toLowerCase()||null,fb_name:v('#s_fb')||null,youtube_handle:v('#s_yt').replace(/^@/,'').toLowerCase()||null,tiktok_handle:v('#s_tt').replace(/^@/,'').toLowerCase()||null})}
    else{const r=await sb.rpc('set_my_socials',{ig:v('#s_ig'),tiktok:v('#s_tt'),fb:v('#s_fb'),yt:v('#s_yt')});if(r.error)throw r.error;
+    if(JSON.stringify(ob)!==JSON.stringify(me.other_brands||[])){const o=await sb.rpc('set_my_other_brands',{brands:ob});if(o.error)throw o.error}
     if('+1'+ph!==me.phone||sms!==!!me.sms_ok){const q=await sb.rpc('set_my_phone',{phone:ph,sms});if(q.error)throw q.error}
     if(ssz&&ssz!==me.shirt_size){const z=await sb.rpc('set_my_shirt_size',{size:ssz});if(z.error)throw z.error}await load()}
    if(pre){socialForm(true);main.insertAdjacentHTML('afterbegin','<p class="ok" role="status">Saved. Thanks! You\'re all set for the switch.</p>');scrollTo(0,0);return}

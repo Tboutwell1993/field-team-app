@@ -32,6 +32,8 @@ async function addSub(o){if(DEMO){subs.unshift({...o,id:'d'+Date.now(),status:'p
 
 // ---------- personal + brand pieces ----------
 // Hero photos: drop JPGs named <team>-<season>.jpg in /hero and list them here (see hero/README.md).
+const TAGLINE={backwoods:'Settling Is Not An Option™',legends:'Fuel Your Legend™'}[TEAM];
+const TAG=(c='')=>TEAM==='legends'?`<img class="tagmark ${c}" src="../icons/legends-tagline.png" alt="Fuel Your Legend™">`:`<p class="tagline ${c}">${TAGLINE}</p>`;
 const HERO_PHOTOS=['backwoods-winter','backwoods-spring','backwoods-summer','backwoods-fall','legends-winter','legends-spring','legends-summer','legends-fall'];
 const TIERS_DEFAULT=[{name:'Member',min:0},{name:'Bronze',min:2500},{name:'Silver',min:10000},{name:'Gold',min:25000},{name:'Black',min:75000}];
 function tierOf(lp){const T=(Array.isArray(tiers)&&tiers.length?tiers:TIERS_DEFAULT).filter(t=>t&&t.name).slice().sort((a,b)=>a.min-b.min);let i=0;T.forEach((t,k)=>{if((lp||0)>=t.min)i=k});return{t:T[i],next:T[i+1],rank:i+1,of:T.length}}
@@ -60,7 +62,7 @@ function tierCard(){const tr=tierOf(me.lifetime_points),lp=me.lifetime_points||0
  return`<div class="card tierc"><div class="patch r${Math.min(tr.rank,5)}">${patch(tr.rank)}</div><div class="grow"><b class="tn">${esc(tr.t.name)}</b> <small class="mute">rank ${tr.rank} of ${tr.of}</small>
  <div class="meter"><i style="width:${p}%"></i></div><small class="mute">${tr.next?fmtN(tr.next.min-lp)+' lifetime points to '+esc(tr.next.name):'Top rank. Thanks for all you do.'} · ${fmtN(lp)} lifetime</small></div></div>`}
 function memberCard(){const tr=tierOf(me.lifetime_points),yr=me.joined?String(me.joined).slice(0,4):'';
- return`<div class="mcard"><div class="mc-top"><img src="../icons/${TEAM==='backwoods'?'backwoods-logo-white':'legends-logo-light'}.png" alt="${BR}"><small>FIELD TEAM</small></div>
+ return`<div class="mcard"><div class="mc-top"><img src="../icons/${TEAM==='backwoods'?'backwoods-logo-white':'legends-logo-light'}.png" alt="${BR}"><div class="mc-r"><small>FIELD TEAM</small>${TAG('mc-tag')}</div></div>
  <div class="mc-mid">${avatar('lg')}<div><p class="mc-name">${esc(me.name)}</p><p class="mc-sub">${esc(myDealer()||'Online ambassador')}</p></div></div>
  <div class="mc-bot"><div><small>Member</small><b>${memberNo()}</b></div>${yr?`<div><small>Since</small><b>${yr}</b></div>`:''}${prelaunch?'':`<div><small>Rank</small><b>${esc(tr.t.name)}</b></div>`}</div></div>
  <p class="mute center">Show this card at ${esc(myDealer()||'your dealer')} so they know you're on the team.</p>`}
@@ -76,7 +78,7 @@ setTimeout(hideSplash,5000);
 // ---------- screens ----------
 const header=()=>{$('header .pts').innerHTML=me?`<b>${fmtN(me.points_balance)}</b>points`:''};
 function signIn(step,msg){header();hideSplash();$('nav').hidden=true;
- main.innerHTML=`<div class="signin-photo" aria-hidden="true"></div><div class="hero center"><img src="../icons/${TEAM==='backwoods'?'backwoods-logo-white':'legends-logo-light'}.png" alt=""><h1>${BR} Field Team</h1><p class="mute">Sign in to log tasks, send receipts and check your points.</p></div>
+ main.innerHTML=`<div class="signin-photo" aria-hidden="true"></div><div class="hero center"><img src="../icons/${TEAM==='backwoods'?'backwoods-logo-white':'legends-logo-light'}.png" alt="">${TAG()}<h1>${BR} Field Team</h1><p class="mute">Sign in to log tasks, send receipts and check your points.</p></div>
  <form id="f" class="card">${step==='code'?`<p>We emailed a 6-digit code to <b>${esc(email)}</b>.</p><label for="code">Code</label><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" required><p></p><button class="pri">Sign in</button><p></p><button type="button" id="back">Use a different email</button>`:`<label for="em">Your email</label><input id="em" type="email" autocomplete="email" required value="${esc(email)}"><p></p><button class="pri">Email me a sign-in code</button>`}<p class="err" id="ferr">${esc(msg||'')}</p></form>`;
  $('#back')?.addEventListener('click',()=>signIn('email'));
  $('#f').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button.pri');b.disabled=true;$('#ferr').textContent='';
@@ -89,7 +91,7 @@ const mName=s=>s.kind==='receipt'?'Rebate receipt'+(s.branded_total?' · $'+Numb
 const lim={once:'once',week:'once a week',month:'once a month'};const limTxt=m=>m.limit_rule==='once'?'once':(m.limit_rule==='week'||m.limit_rule==='month')?((m.limit_count||1)>1?m.limit_count+' times a '+m.limit_rule:lim[m.limit_rule]):'';
 function render(){if(prelaunch)return socialForm(true);header();$('nav').hidden=false;
  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===tab));
- if(tab==='tasks'){main.innerHTML=`${banner()}${rebateCard()}<h2>Tasks</h2><p class="mute">Pick one, add your proof and send it. Derek reviews it and the points land here.</p>${missions.map(m=>`<button class="task" data-m="${esc(m.id)}"><span>${esc(m.title)}<br><small class="mute">${m.social_platform?'Automatic · no proof needed':esc(m.type||'')}${limTxt(m)?' · '+limTxt(m):''}</small></span><b>+${fmtN(m.points)}</b></button>`).join('')||'<div class="card mute">No open tasks right now.</div>'}`}
+ if(tab==='tasks'){main.innerHTML=`${banner()}${rebateCard()}<h2>Tasks</h2><p class="mute">Pick one, add your proof and send it. Derek reviews it and the points land here.</p>${missions.map(m=>`<button class="task" data-m="${esc(m.id)}"><span>${esc(m.title)}<br><small class="mute">${m.social_platform?'Automatic · no proof needed':esc(m.type||'')}${limTxt(m)?' · '+limTxt(m):''}</small></span><b>+${fmtN(m.points)}</b></button>`).join('')||'<div class="card mute">No open tasks right now.</div>'}${TAG('foot')}`}
  if(tab==='rebate')main.innerHTML=rebateView();
  if(tab==='card')main.innerHTML=`<h1>Your card</h1>${memberCard()}`;
  if(tab==='me'){const need=me.rebate_points||4500,p=Math.min(100,Math.round((me.points_balance||0)/need*100));
@@ -98,7 +100,7 @@ function render(){if(prelaunch)return socialForm(true);header();$('nav').hidden=
   <button id="socbtn">Your social accounts${[me.ig_handle,me.youtube_handle,me.tiktok_handle].filter(Boolean).length?'':' (add them to earn comment points)'}</button><p></p>
   ${me.dealer?`<p class="mute">Your dealer: <b>${esc(TEAM==='legends'&&me.leg_dealer?me.leg_dealer:me.dealer)}</b></p>`:''}
   <h2>History</h2><ul class="feed card">${L.map(h=>`<li><span>${esc(h.t)}<br><small class="mute">${fmtD(h.d)}${h.n?' · '+esc(h.n):''}</small></span>${h.r}</li>`).join('')||'<li class="mute">Nothing yet. Pick a task to get started.</li>'}</ul>
-  ${DEMO?'':'<button id="out">Sign out</button>'}`;$('#out')&&($('#out').onclick=signOut);$('#socbtn').onclick=()=>socialForm()}}
+  ${DEMO?'':'<button id="out">Sign out</button>'}${TAG('foot')}`;$('#out')&&($('#out').onclick=signOut);$('#socbtn').onclick=()=>socialForm()}}
 function rebateView(){const need=me.rebate_points||4500,rate=me.rebate_rate||30;
  if(me.staff)return`<h1>Rebates</h1><div class="card">Staff accounts don't earn rebates.</div>`;
  if(me.path==='online')return`<h1>Your ${rate}% off</h1><div class="card"><p>You're set up for an online promo code, since there isn't a dealer near you.</p><p class="mute">${me.points_balance>=need?'You have enough points. Derek will send your code.':'At '+fmtN(need)+' points Derek sends you a code for '+rate+'% off. You need '+fmtN(need-me.points_balance)+' more.'}</p></div>`;

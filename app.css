@@ -73,7 +73,7 @@ body.legends .mcard{background:linear-gradient(135deg,rgba(10,16,22,.72),rgba(0,
 body.legends .signin-photo{background:linear-gradient(180deg,rgba(0,0,0,0) 55%,var(--bg) 100%),url(hero/legends-signin.jpg) center 30%/cover}
 .signin-photo+.hero{padding-top:0;margin-top:-30px;position:relative}
 nav{grid-template-columns:repeat(4,1fr)}
-#splash{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:var(--brand);transition:opacity .45s}
+#splash{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--brand);transition:opacity .45s}
 #splash img{width:min(240px,60vw)}#splash .wm{color:#F5F2E9;font:700 34px var(--hf);letter-spacing:.12em;text-align:center}#splash .wm small{display:block;font:600 12px var(--bf);letter-spacing:.3em;margin-top:8px;opacity:.7}
 #splash.gone{opacity:0;pointer-events:none}
 @media(prefers-reduced-motion:reduce){#splash{transition:none}}
@@ -92,3 +92,17 @@ body.legends header img{height:62px;margin:-6px 0}
 body.legends .mc-top img{height:58px}
 body.legends .hero img{width:min(230px,62%)}
 input[type=radio],input[type=checkbox]{accent-color:var(--accent)}
+.tagline{font:italic 600 19px var(--hf);letter-spacing:.02em;color:var(--accent);margin:-6px 0 14px}
+.tagline.foot{text-align:center;margin:26px 0 0;opacity:.85}
+.mc-r{text-align:right}.mc-tag{margin:4px 0 0;font:italic 600 15px var(--hf);color:var(--accent)}
+#splash .tagline{margin:16px 0 0;font-size:22px;text-align:center}
+img.tagmark{display:block;width:min(220px,60%);height:auto;margin:-4px auto 16px}
+img.tagmark.foot{margin:28px auto 0;width:min(180px,50%);opacity:.85}
+img.tagmark.mc-tag{width:120px;margin:6px 0 0 auto}
+#splash img.tagmark{width:min(220px,58vw);margin-top:18px}
+body.legends .hero img.tagmark{width:min(220px,60%);margin:-4px auto 16px}
+.mc-tag{white-space:nowrap;font-size:13px}
+img.tagmark.mc-tag{width:92px;margin-top:4px}
+body.legends .mc-top img:not(.tagmark){height:50px}
+.mcard{gap:6px}
+body.legends .mc-top img.tagmark{height:auto;width:92px}

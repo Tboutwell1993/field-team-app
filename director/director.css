@@ -80,3 +80,10 @@ input[type=search]{min-height:42px}
 .dsplash .dtag.big{font-size:22px;color:#D6D2C4;margin-top:8px}
 
 details.fold{margin:18px 0}details.fold>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px}details.fold>summary::-webkit-details-marker{display:none}details.fold>summary::before{content:'\25B8';font-size:14px;color:var(--mute);transition:transform .15s}details.fold[open]>summary::before{transform:rotate(90deg)}details.fold>summary h2{margin:0}details.fold>summary small{font:400 14px var(--bf,inherit)}
+/* Welcome Kits */
+button.kpi{text-align:left;width:auto;min-height:0;font:inherit;cursor:pointer}button.kpi[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}button.kpi span{color:var(--mute);font-size:14px}
+.hatgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:16px}
+.hatc{display:flex;flex-direction:column;gap:4px;text-align:left;padding:8px;min-height:0;font-size:15px}.hatc.off{opacity:.55}
+.hatc img,.hatc .nohat{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;background:#fff}
+.hatc .nohat{background:var(--line);display:grid;place-items:center;color:var(--mute);font-size:15px}.hatc.add .nohat{font-size:40px}
+.kalist{max-height:50vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:0 10px}

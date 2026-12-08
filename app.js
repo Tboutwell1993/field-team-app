@@ -6,20 +6,23 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const fmtN=v=>(Number(v)||0).toLocaleString();
 const fmtD=s=>{if(!s)return'';const d=new Date(String(s).length===10?s+'T12:00':s);return isNaN(d)?esc(s):d.toLocaleDateString(undefined,{month:'short',day:'numeric'})};
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-let prelaunch=false, tiers=null, sb=null, me=null, missions=[], subs=[], hist=[], pays=[], tab='tasks', email='';
+let prelaunch=false, tiers=null, kit=null, hats=[], WK={}, sb=null, me=null, missions=[], subs=[], hist=[], pays=[], tab='tasks', email='';
 
 // ---------- data layer (Supabase, or sample data when not set up yet) ----------
 const demo={me:{id:'demo',name:'Sample Ambassador',teams:[TEAM],path:'dealer',dealer:'Sample Feed & Seed',points_balance:3200,lifetime_points:12400,rebate_points:4500,rebate_rate:30,member_no:24,joined:'2023-04-20'},
  missions:[{id:'m0',title:'Comment on our latest Instagram post',points:50,type:'Social post',limit_rule:'week',limit_count:12,social_platform:'instagram',description:'Leave a real comment on any of our recent Instagram posts. Points land automatically.'},{id:'m1',title:'Share a product post on Facebook',points:100,type:'Social post',limit_rule:'week',description:'Share any '+BR+' post and screenshot it.'},{id:'m2',title:'Shelf photo at your dealer',points:500,type:'Event / store visit',limit_rule:'month',description:'Snap the '+BR+' section at your dealer. Note anything out of stock.'},{id:'m3',title:'Field video using our product',points:1500,type:'Video / reel',limit_rule:'month',description:'Post a reel or video showing the product in use.'}],
+ kit:{status:'eligible',team:TEAM},hats:[{id:'h1',name:'Classic mesh trucker',photo_path:''},{id:'h2',name:'Rope cap',photo_path:''},{id:'h3',name:'Flat bill snapback',photo_path:''}],
  subs:[{id:'s1',kind:'task',mission_id:'m1',status:'approved',points:100,created_at:new Date(Date.now()-864e5*3).toISOString()},{id:'s2',kind:'task',mission_id:'m2',status:'pending',created_at:new Date(Date.now()-864e5).toISOString()}],hist:[]};
 async function load(){
- if(DEMO){me=demo.me;missions=demo.missions;subs=demo.subs;hist=demo.hist;return}
+ if(DEMO){me=demo.me;missions=demo.missions;subs=demo.subs;hist=demo.hist;kit=demo.kit;hats=demo.hats;WK={sizes:['S','M','L','XL','2XL','3XL'],show_prelaunch:true};return}
  const mid=await sb.rpc('my_ambassador_id');if(mid.error)throw mid.error;if(!mid.data){me=null;return}
  const a=await sb.from('ambassadors').select('*').eq('id',mid.data).maybeSingle();if(a.error)throw a.error;me=a.data;if(!me)return;
- const st=await sb.from('settings').select('*').limit(1).maybeSingle();prelaunch=!!st.data?.prelaunch;tiers=st.data?.tiers||null;
+ const st=await sb.from('settings').select('*').limit(1).maybeSingle();prelaunch=!!st.data?.prelaunch;tiers=st.data?.tiers||null;WK=st.data?.welcome||{};
+ const k=await sb.rpc('my_welcome_kit');kit=k.error||!k.data?.ambassador_id?null:k.data;
+ hats=[];if(kit&&['eligible','chosen'].includes(kit.status)){const h=await sb.from('welcome_hats').select('*').eq('active',true).order('sort').order('name');hats=(h.data||[]).filter(x=>!x.team||x.team===kit.team)}
  const [m,s,h,p]=await Promise.all([sb.from('missions').select('*').order('points'),sb.from('submissions').select('*').eq('ambassador_id',me.id).order('created_at',{ascending:false}).limit(100),sb.from('history').select('*').eq('ambassador_id',me.id).order('date',{ascending:false}).limit(100),sb.from('payouts').select('*').eq('ambassador_id',me.id).order('created_at',{ascending:false}).limit(50)]);
  for(const r of [m,s,h])if(r.error)throw r.error;pays=p.error?[]:p.data;
- missions=m.data.filter(x=>!x.teams?.length||x.teams.includes(TEAM));subs=s.data;hist=h.data}
+ missions=m.data.filter(x=>(!x.teams?.length||x.teams.includes(TEAM))&&(x.id!=='welcome_gear'||kit?.status==='received'));subs=s.data;hist=h.data}
 // Shrink photos before upload (long side 1600px, JPEG) so storage stays small. Falls back to the original file.
 async function shrink(file){if(!/^image\/(jpeg|png|webp|heic|heif)$/i.test(file.type)||file.size<400e3)return file;
  try{const bmp=await createImageBitmap(file);const k=Math.min(1,1600/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);
@@ -75,6 +78,40 @@ async function pickPhoto(){const i=document.createElement('input');i.type='file'
 function hideSplash(){const s=document.getElementById('splash');if(s&&!s.classList.contains('gone')){s.classList.add('gone');setTimeout(()=>s.remove(),500)}}
 setTimeout(hideSplash,5000);
 
+// ---------- welcome package ----------
+// Members who finish probation get a Field Team shirt, a hat they pick, a window decal and a koozie.
+const KIT_ITEMS=`a custom ${BR} Field Team shirt, a hat of your choice, a window decal and a koozie`;
+const hatUrl=h=>h?.photo_path?C.supabaseUrl+'/storage/v1/object/public/kit/'+h.photo_path.split('/').map(encodeURIComponent).join('/'):'';
+function trackUrl(t){t=String(t||'').replace(/\s+/g,'');if(!t)return'';if(/^https?:\/\//i.test(t))return t;
+ if(/^1Z/i.test(t))return'https://www.ups.com/track?tracknum='+encodeURIComponent(t);if(/^\d{12}$|^\d{15}$/.test(t))return'https://www.fedex.com/fedextrack/?trknbr='+encodeURIComponent(t);
+ return'https://tools.usps.com/go/TrackConfirmAction?tLabels='+encodeURIComponent(t)}
+function welcomeCard(){if(!kit||kit.status==='received'||kit.status==='skipped')return'';
+ if(kit.status==='eligible')return`<div class="card kitc"><p class="kit-k">Welcome package</p><b class="kit-h">You've earned your welcome package.</b><p>Thanks for proving yourself on the ${BR} Field Team. We're sending ${KIT_ITEMS}.</p><button class="pri" id="kitgo">Claim your welcome package</button></div>`;
+ if(kit.status==='chosen')return`<div class="card kitc"><p class="kit-k">Welcome package</p><b class="kit-h">Your package is being packed.</b><p class="mute">${esc(kit.hat_name||'Hat')} · shirt ${esc(kit.shirt_size||'')} · to ${esc(kit.ship_city||'')}, ${esc(kit.ship_state||'')}. We'll let you know when it ships.</p><button id="kitgo">Change my choices</button></div>`;
+ const u=trackUrl(kit.tracking);
+ return`<div class="card kitc"><p class="kit-k">Welcome package</p><b class="kit-h">Your package is on the way.</b><p class="mute">${esc(kit.hat_name||'')}${kit.shirt_size?' · shirt '+esc(kit.shirt_size):''}${kit.tracking?` · tracking <a href="${esc(u)}" target="_blank" rel="noopener">${esc(kit.tracking)}</a>`:''}</p><button class="pri" id="kitgot">It came</button></div>`}
+function kitForm(){const sizes=Array.isArray(WK.sizes)&&WK.sizes.length?WK.sizes:['S','M','L','XL','2XL','3XL'];const back=()=>prelaunch?socialForm(true):render();
+ main.innerHTML=`<h1>Your welcome package</h1><p class="mute">We're sending ${KIT_ITEMS}. Pick your hat and shirt size, then check where we should ship it.</p>
+ <form id="kf">${hats.length?`<fieldset class="hats"><legend>Pick your hat</legend>${hats.map(h=>`<label class="hat"><input type="radio" name="hat" value="${esc(h.id)}" required ${kit.hat_id===h.id?'checked':''}>${hatUrl(h)?`<img src="${esc(hatUrl(h))}" alt="" loading="lazy">`:`<span class="nohat" aria-hidden="true">🧢</span>`}<span>${esc(h.name)}</span></label>`).join('')}</fieldset>`:'<div class="card">Hat choices are coming soon. Check back in a day or two.</div>'}
+ <fieldset class="sizes"><legend>Shirt size</legend>${sizes.map(z=>`<label><input type="radio" name="size" value="${esc(z)}" required ${kit.shirt_size===z?'checked':''}><span>${esc(z)}</span></label>`).join('')}</fieldset>
+ <div class="card"><b>Ship to</b>
+ <label for="k_nm">Name</label><input id="k_nm" autocomplete="name" required value="${esc(kit.ship_name||me.name||'')}">
+ <label for="k_l1">Street address</label><input id="k_l1" autocomplete="address-line1" required value="${esc(kit.ship_line1||'')}">
+ <label for="k_l2">Apt, suite, PO box (optional)</label><input id="k_l2" autocomplete="address-line2" value="${esc(kit.ship_line2||'')}">
+ <div class="row3"><div><label for="k_city">City</label><input id="k_city" autocomplete="address-level2" required value="${esc(kit.ship_city||'')}"></div><div><label for="k_st">State</label><input id="k_st" autocomplete="address-level1" maxlength="2" required value="${esc(kit.ship_state||'')}" placeholder="TN"></div><div><label for="k_zip">ZIP</label><input id="k_zip" autocomplete="postal-code" inputmode="numeric" required value="${esc(kit.ship_zip||'')}"></div></div>
+ <label for="k_ph">Phone, for the shipper (optional)</label><input id="k_ph" type="tel" autocomplete="tel" value="${esc(kit.ship_phone||me.phone||'')}"></div>
+ <button class="pri" ${hats.length?'':'disabled'}>${kit.status==='chosen'?'Save changes':'Send my welcome package'}</button><p></p><button type="button" id="cancel">Back</button><p class="err" id="kerr"></p></form>`;
+ scrollTo(0,0);$('#cancel').onclick=back;
+ $('#kf').onsubmit=async e=>{e.preventDefault();const f=e.target,b=f.querySelector('.pri'),hat=f.hat?.value,size=f.size.value;
+  if(!hat)return $('#kerr').textContent='Pick a hat.';if(!size)return $('#kerr').textContent='Pick a shirt size.';b.disabled=true;
+  const a={hat,size,nm:$('#k_nm').value,line1:$('#k_l1').value,line2:$('#k_l2').value,city:$('#k_city').value,state:$('#k_st').value,zip:$('#k_zip').value,phone:$('#k_ph').value};
+  try{if(DEMO)Object.assign(kit,{status:'chosen',hat_id:hat,hat_name:hats.find(h=>h.id===hat)?.name,shirt_size:size,ship_name:a.nm,ship_line1:a.line1,ship_line2:a.line2,ship_city:a.city,ship_state:a.state.toUpperCase(),ship_zip:a.zip,ship_phone:a.phone});
+   else{const r=await sb.rpc('claim_welcome_kit',a);if(r.error)throw r.error;kit=r.data}
+   back();main.insertAdjacentHTML('afterbegin','<p class="ok" role="status">Got it. Your welcome package is in line to ship.</p>');scrollTo(0,0)}
+  catch(err){b.disabled=false;$('#kerr').textContent=err.message||'Could not save. Try again.'}}}
+async function kitReceived(){try{if(DEMO)kit.status='received';else{const r=await sb.rpc('welcome_kit_received');if(r.error)throw r.error;await load()}
+ tab='tasks';prelaunch?socialForm(true):render();main.insertAdjacentHTML('afterbegin',`<p class="ok" role="status">Welcome to the team for real. ${prelaunch?'':'Post a photo in your new gear for bonus points.'}</p>`);scrollTo(0,0)}catch(err){alert(err.message||err)}}
+
 // ---------- screens ----------
 const header=()=>{$('header .pts').innerHTML=me?`<b>${fmtN(me.points_balance)}</b>points`:''};
 function signIn(step,msg){header();hideSplash();$('nav').hidden=true;
@@ -98,7 +135,7 @@ const mName=s=>s.kind==='receipt'?'Rebate receipt'+(s.branded_total?' · $'+Numb
 const lim={once:'once',week:'once a week',month:'once a month'};const limTxt=m=>m.limit_rule==='once'?'once':(m.limit_rule==='week'||m.limit_rule==='month')?((m.limit_count||1)>1?m.limit_count+' times a '+m.limit_rule:lim[m.limit_rule]):'';
 function render(){if(prelaunch)return socialForm(true);header();$('nav').hidden=false;
  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===tab));
- if(tab==='tasks'){main.innerHTML=`${banner()}${rebateCard()}<h2>Tasks</h2><p class="mute">Pick one, add your proof and send it. Derek reviews it and the points land here.</p>${missions.map(m=>`<button class="task" data-m="${esc(m.id)}"><span>${esc(m.title)}<br><small class="mute">${m.social_platform?'Automatic · no proof needed':esc(m.type||'')}${limTxt(m)?' · '+limTxt(m):''}</small></span><b>+${fmtN(m.points)}</b></button>`).join('')||'<div class="card mute">No open tasks right now.</div>'}${TAG('foot')}`}
+ if(tab==='tasks'){main.innerHTML=`${banner()}${welcomeCard()}${rebateCard()}<h2>Tasks</h2><p class="mute">Pick one, add your proof and send it. Derek reviews it and the points land here.</p>${missions.map(m=>`<button class="task" data-m="${esc(m.id)}"><span>${esc(m.title)}<br><small class="mute">${m.social_platform?'Automatic · no proof needed':esc(m.type||'')}${limTxt(m)?' · '+limTxt(m):''}</small></span><b>+${fmtN(m.points)}</b></button>`).join('')||'<div class="card mute">No open tasks right now.</div>'}${TAG('foot')}`}
  if(tab==='rebate')main.innerHTML=rebateView();
  if(tab==='card')main.innerHTML=`<h1>Your card</h1>${memberCard()}`;
  if(tab==='me'){const need=me.rebate_points||4500,p=Math.min(100,Math.round((me.points_balance||0)/need*100));
@@ -125,7 +162,7 @@ function socialTask(m){const [P,f,what]=SOC[m.social_platform]||[m.social_platfo
  <button class="pri" id="gosoc">${have?'Change':'Add'} ${what}</button><p></p><button type="button" id="cancel">Back</button></div>`;
  $('#cancel').onclick=()=>render();$('#gosoc').onclick=()=>socialForm()}
 function socialForm(pre){if(pre){$('header .pts').innerHTML='';$('nav').hidden=true}
- main.innerHTML=`${pre?`${banner()}<div class="card"><b>Welcome, ${esc(first(me.name))}. This is your new ${BR} Field Team app.</b><p>We're moving the program here soon. For now, keep logging your tasks in BrandChamp like always.</p><p>One thing to do today: add your social accounts below. Once we switch over, your comments on our Instagram, Facebook, TikTok and YouTube posts will earn points automatically, with no screenshots.</p></div>`:''}<h1>Your social accounts</h1><p class="mute">So the app can credit your comments automatically. Only Derek sees these.</p>
+ main.innerHTML=`${pre?`${banner()}${WK.show_prelaunch===false?'':welcomeCard()}<div class="card"><b>Welcome, ${esc(first(me.name))}. This is your new ${BR} Field Team app.</b><p>We're moving the program here soon. For now, keep logging your tasks in BrandChamp like always.</p><p>One thing to do today: add your social accounts below. Once we switch over, your comments on our Instagram, Facebook, TikTok and YouTube posts will earn points automatically, with no screenshots.</p></div>`:''}<h1>Your social accounts</h1><p class="mute">So the app can credit your comments automatically. Only Derek sees these.</p>
  <form id="sf" class="card">${[['ig','Instagram','Instagram handle','@yourname',me.ig_handle?'@'+me.ig_handle:''],['fb','Facebook','Name on your Facebook account','Your name as it shows on Facebook',me.fb_name||''],['yt','YouTube','YouTube handle','@yourchannel',me.youtube_handle?'@'+me.youtube_handle:''],['tt','TikTok','TikTok handle','@yourname',me.tiktok_handle?'@'+me.tiktok_handle:'']].map(([k,P,L,ph,val])=>`<fieldset class="has" data-k="${k}"><legend>Do you have ${P==='Instagram'?'an':'a'} ${P} account?</legend><label class="chk"><input type="radio" name="h_${k}" value="y" required ${val?'checked':''}> Yes</label> <label class="chk"><input type="radio" name="h_${k}" value="n"> No</label><div class="hv" ${val?'':'hidden'}><label for="s_${k}">${L}</label><input id="s_${k}" placeholder="${esc(ph)}" autocapitalize="none" value="${esc(val)}" ${val?'required':''}></div></fieldset>`).join('')}
  <p></p><button class="pri">Save</button>${pre?'':'<p></p><button type="button" id="cancel">Back</button>'}<p class="err" id="serr"></p></form>${pre?`<h2>Your Field Team card</h2>${memberCard()}`:''}${pre&&!DEMO?'<p></p><button id="out">Sign out</button>':''}`;
  $('#cancel')&&($('#cancel').onclick=()=>render());$('#out')&&($('#out').onclick=signOut);
@@ -151,7 +188,8 @@ function done(t){tab='me';render();main.insertAdjacentHTML('afterbegin',`<p clas
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
  if(t.classList.contains('avatar'))return pickPhoto();
  if(t.dataset.tab){tab=t.dataset.tab;render();scrollTo(0,0);if(tab==='rebate'&&$('#rf'))bindRebate()}
- if(t.dataset.m)taskForm(missions.find(m=>m.id===t.dataset.m))});
+ if(t.dataset.m)taskForm(missions.find(m=>m.id===t.dataset.m));
+ if(t.id==='kitgo')kitForm();if(t.id==='kitgot')kitReceived()});
 function bindRebate(){preview('#r_photo','#r_prev');$('#rf').onsubmit=async e=>{e.preventDefault();const f=$('#r_photo').files[0],tot=Number($('#r_total').value);
  if(!f)return $('#rerr').textContent='Add a photo of the receipt.';if(!(tot>0))return $('#rerr').textContent='Enter the '+BR+' items total.';
  const b=e.target.querySelector('.pri');b.disabled=true;b.textContent='Sending…';

@@ -12,7 +12,7 @@ const TEAMS={backwoods:'Backwoods',legends:'Legends'};
 const LIM={'':'No limit',once:'Once',week:'Once a week',month:'Once a month'};const hdl=id=>$(id).value.trim().replace(/^@+/,'').toLowerCase()||null;
 const limTxt=m=>(m.limit_rule==='week'||m.limit_rule==='month')&&(m.limit_count||1)>1?m.limit_count+' times a '+m.limit_rule:LIM[m.limit_rule||''];
 const TYPES=['Social post','Video / reel','Product review','Event / store visit','Content / photo','Referral','Other'];
-let sb, myEmail='', S={amb:[],mis:[],subs:[],pay:[],deal:[],set:{rebate_points:4500,rebate_rate:30},admins:[]}, tab='review', team=localStorage.getItem('dir_team')||'', q='';
+let sb, myEmail='', S={amb:[],mis:[],subs:[],pay:[],deal:[],set:{rebate_points:4500,rebate_rate:30},admins:[],kits:[],hats:[]}, tab='review', team=localStorage.getItem('dir_team')||'', q='';
 
 function toast(t,bad){const d=document.createElement('div');d.className='toast';if(bad)d.style.background='#b3261e';d.textContent=t;document.body.append(d);setTimeout(()=>d.remove(),bad?6000:2600)}
 const errMsg=e=>e?.message||e?.error_description||String(e);
@@ -35,7 +35,7 @@ const SIGNED='ft_dir_signed_in',MAX_AGE=30*864e5;
 // ---------- data ----------
 async function loadAll(){
  const since=new Date(Date.now()-120*864e5).toISOString();
- const [amb,mis,subs,pend,pay,deal,set,adm]=await Promise.all([
+ const [amb,mis,subs,pend,pay,deal,set,adm,kits,hats]=await Promise.all([
   run(sb.from('ambassadors').select('*').order('name')),
   run(sb.from('missions').select('*').order('created_at',{ascending:false})),
   run(sb.from('submissions').select('*').gte('created_at',since).order('created_at',{ascending:false}).limit(1000)),
@@ -43,23 +43,25 @@ async function loadAll(){
   run(sb.from('payouts').select('*').order('created_at',{ascending:false})),
   run(sb.from('dealer_sales').select('*')),
   run(sb.from('settings').select('*').maybeSingle()),
-  run(sb.from('admins').select('*').order('name'))]);
+  run(sb.from('admins').select('*').order('name')),
+  sb.from('welcome_kits').select('*').then(r=>r.data||[]),
+  sb.from('welcome_hats').select('*').order('sort').order('name').then(r=>r.data||[])]);
  const byId=new Map(subs.map(s=>[s.id,s]));pend.forEach(s=>byId.set(s.id,s));
- S={amb,mis,subs:[...byId.values()].sort((a,b)=>b.created_at.localeCompare(a.created_at)),pay,deal,set:set||S.set,admins:adm}}
+ S={amb,mis,subs:[...byId.values()].sort((a,b)=>b.created_at.localeCompare(a.created_at)),pay,deal,set:set||S.set,admins:adm,kits,hats}}
 const amb=id=>S.amb.find(a=>a.id===id)||{name:'(removed)',teams:[]};
 const inTeam=a=>!team||(a.teams||[]).includes(team);
 const misName=s=>s.kind==='receipt'?'Rebate receipt':(S.mis.find(m=>m.id===s.mission_id)?.title||'Task');
 const dealerOf=a=>team==='legends'&&a.leg_dealer?a.leg_dealer:a.dealer;
 
 // ---------- shell ----------
-const TABS=[['review','Review'],['payouts','Payouts'],['tasks','Tasks'],['ambassadors','Ambassadors'],['dealers','Dealers'],['social','Social'],['settings','Settings']];
+const TABS=[['review','Review'],['payouts','Payouts'],['tasks','Tasks'],['ambassadors','Ambassadors'],['dealers','Dealers'],['social','Social'],['kits','Welcome Kits'],['settings','Settings']];
 function shell(){const nav=$('#tabs');nav.hidden=false;$('#pick').hidden=false;$('#out').hidden=false;$('#team').value=team;
- const pend=S.subs.filter(s=>s.status==='pending'&&inTeam(amb(s.ambassador_id))).length, owed=S.pay.filter(p=>p.status==='owed'&&inTeam(amb(p.ambassador_id))).length;
- nav.innerHTML=TABS.map(([k,l])=>`<button data-tab="${k}" aria-current="${tab===k}">${l}${k==='review'&&pend?`<span class="n">${pend}</span>`:''}${k==='payouts'&&owed?`<span class="n">${owed}</span>`:''}</button>`).join('')}
+ const pend=S.subs.filter(s=>s.status==='pending'&&inTeam(amb(s.ambassador_id))).length, owed=S.pay.filter(p=>p.status==='owed'&&inTeam(amb(p.ambassador_id))).length, toShip=S.kits.filter(k=>k.status==='chosen'&&(!team||k.team===team)).length;
+ nav.innerHTML=TABS.map(([k,l])=>`<button data-tab="${k}" aria-current="${tab===k}">${l}${k==='review'&&pend?`<span class="n">${pend}</span>`:''}${k==='payouts'&&owed?`<span class="n">${owed}</span>`:''}${k==='kits'&&toShip?`<span class="n">${toShip}</span>`:''}</button>`).join('')}
 // Phone layout: give each table cell its column name so rows can show as cards.
 const labelTables=()=>main.querySelectorAll('.tblwrap table').forEach(t=>{const h=[...t.querySelectorAll('thead th')].map(th=>th.textContent.trim());t.querySelectorAll('tbody tr').forEach(tr=>[...tr.children].forEach((td,i)=>{if(!td.hasAttribute('data-label'))td.setAttribute('data-label',h[i]||'')}))});
 new MutationObserver(labelTables).observe(main,{childList:true,subtree:true});
-function render(){hideSplash();shell();({review,payouts,tasks,ambassadors,dealers,social,settings})[tab]();scrollTo(0,0)}
+function render(){hideSplash();shell();({review,payouts,tasks,ambassadors,dealers,social,kits,settings})[tab]();scrollTo(0,0)}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-tab]');if(t){tab=t.dataset.tab;q='';render()}});
 const theme=()=>{document.body.className='director '+(team||'both')};theme();
 $('#team').onchange=e=>{team=e.target.value;localStorage.setItem('dir_team',team);theme();render()};
@@ -247,6 +249,77 @@ async function finishFacebook(){const u=new URL(location.href),code=u.searchPara
  try{const r=await fn('social-connect',{action:'exchange',code,redirect_uri:redirectUri()});const on=r.connected.filter(c=>c.active),pe=r.connected.filter(c=>c.pending);
   toast(`Connected ${on.map(c=>PLAT[c.platform]+' '+c.name).join(', ')||'no new Backwoods or Legends pages'}${pe.length?`. Sent ${pe.length} to Trent for approval.`:''}`)}catch(err){toast(errMsg(err),true)}}
 
+// ---------- Welcome Kits ----------
+// Shirt + hat of their choice + window decal + koozie for members who finish probation.
+const KST={eligible:['Needs to pick','pending'],chosen:['Ready to ship','pending'],shipped:['Shipped','approved'],received:['Received','approved'],skipped:['Skipped','rejected']};
+let kitF='open';
+const hatSrc=h=>h?.photo_path?C.supabaseUrl+'/storage/v1/object/public/kit/'+h.photo_path.split('/').map(encodeURIComponent).join('/'):'';
+const shipTo=k=>[k.ship_name,k.ship_line1,k.ship_line2,[k.ship_city,k.ship_state].filter(Boolean).join(', ')+(k.ship_zip?' '+k.ship_zip:'')].filter(Boolean);
+function kits(){const W=S.set.welcome||{},K=S.kits.filter(k=>!team||k.team===team),cnt=st=>K.filter(k=>k.status===st).length;
+ const show=K.filter(k=>kitF==='all'||(kitF==='open'?['eligible','chosen','shipped'].includes(k.status):k.status===kitF)).sort((a,b)=>Object.keys(KST).indexOf(a.status)-Object.keys(KST).indexOf(b.status)||amb(a.ambassador_id).name.localeCompare(amb(b.ambassador_id).name));
+ const H=S.hats.filter(h=>!team||!h.team||h.team===team),hatCount={};S.kits.forEach(k=>{if(k.hat_id&&k.status!=='skipped')hatCount[k.hat_id]=(hatCount[k.hat_id]||0)+1});
+ main.innerHTML=`<div class="row"><h1>Welcome Kits</h1><button class="pri auto" id="kadd">Add members</button></div>
+ <p class="mute">A ${team?TEAMS[team]+' ':''}Field Team shirt, a hat they pick, a window decal and a koozie. Members qualify after ${fmtN(W.days??90)} days on the team and ${fmtN(W.points??0)} lifetime points. They pick a hat and size in their app; you ship it and mark it here.</p>
+ <div class="kpis">${[['eligible','need to pick'],['chosen','ready to ship'],['shipped','on the way'],['received','received']].map(([k,l])=>`<button class="kpi kf" data-kf="${k}" aria-pressed="${kitF===k}"><b>${fmtN(cnt(k))}</b><span>${l}</span></button>`).join('')}</div>
+ <div class="row"><label class="auto" for="kfs" style="margin:0">Show</label><select id="kfs" style="max-width:220px">${[['open','Not received yet'],['all','Everyone'],...Object.entries(KST).map(([k,v])=>[k,v[0]])].map(([k,v])=>`<option value="${k}" ${kitF===k?'selected':''}>${v}</option>`).join('')}</select>${cnt('chosen')?'<button class="auto" id="kcsv">Download packing list</button>':''}</div><p></p>
+ ${show.length?`<div class="tblwrap"><table><thead><tr><th>Member</th><th>Team</th><th>Status</th><th>Hat</th><th>Shirt</th><th>Ship to</th><th>Since</th></tr></thead><tbody>${show.map(k=>{const a=amb(k.ambassador_id),[l,c]=KST[k.status];return`<tr class="click" data-k="${esc(k.ambassador_id)}"><td><b>${esc(a.name)}</b>${k.source==='legacy'?' <small class="mute">· existing member</small>':''}<br><small class="mute">${esc(dealerOf(a)||'')}</small></td><td>${TEAMS[k.team]}</td><td><span class="pill ${c}">${l}</span></td><td>${esc(k.hat_name||'')}</td><td>${esc(k.shirt_size||'')}</td><td>${k.ship_city?esc(k.ship_city+', '+(k.ship_state||'')):''}</td><td>${fmtD(k.shipped_at&&k.status!=='chosen'?(k.received_at||k.shipped_at):(k.chosen_at||k.eligible_at))}</td></tr>`}).join('')}</tbody></table></div>`:`<div class="card mute">${S.kits.length?'Nobody in this list.':'No welcome kits yet. New members show up here on their own when they finish probation. Use Add members for the current roster.'}</div>`}
+ <h2>Hat choices</h2><p class="mute">Members pick from these in their app. Add a clear photo of each hat. Hide one when it runs out.</p>
+ <div class="hatgrid">${H.map(h=>`<button class="hatc ${h.active?'':'off'}" data-h="${esc(h.id)}">${hatSrc(h)?`<img src="${esc(hatSrc(h))}" alt="">`:'<span class="nohat">No photo</span>'}<b>${esc(h.name)}</b><small class="mute">${h.team?TEAMS[h.team]:'Both teams'}${h.active?'':' · hidden'} · ${fmtN(hatCount[h.id]||0)} picked</small></button>`).join('')}<button class="hatc add" id="hadd"><span class="nohat">+</span><b>Add a hat</b></button></div>
+ <form class="card" id="wrf"><h2 style="margin-top:0">Probation rule</h2><p class="mute">New members get their package once they meet both. Set either to 0 to skip it.</p>
+ <div class="row"><div><label for="w_d">Days on the team</label><input id="w_d" type="number" min="0" step="1" value="${W.days??90}"></div><div><label for="w_p">Lifetime points</label><input id="w_p" type="number" min="0" step="100" value="${W.points??0}"></div><div><label for="w_s">Count members who joined on or after</label><input id="w_s" type="date" value="${esc(W.since||'')}"></div></div>
+ <label for="w_z">Shirt sizes, in order</label><input id="w_z" value="${esc((W.sizes||['S','M','L','XL','2XL','3XL']).join(', '))}">
+ <label class="chk"><input type="checkbox" id="w_a" ${W.auto===false?'':'checked'}> Add members automatically when they finish probation</label><br>
+ <label class="chk"><input type="checkbox" id="w_pre" ${W.show_prelaunch===false?'':'checked'}> Let members pick their hat while the app is still sign-up only</label><p></p>
+ <button class="pri" style="width:auto">Save rule</button></form>`;
+ $('#kfs').onchange=e=>{kitF=e.target.value;kits()};main.querySelectorAll('[data-kf]').forEach(b=>b.onclick=()=>{kitF=kitF===b.dataset.kf?'open':b.dataset.kf;kits()});
+ main.querySelectorAll('[data-k]').forEach(r=>r.onclick=()=>kitDetail(r.dataset.k));
+ main.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>hatForm(S.hats.find(h=>h.id===b.dataset.h)));$('#hadd').onclick=()=>hatForm();$('#kadd').onclick=kitAdd;
+ $('#kcsv')&&($('#kcsv').onclick=()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const rows=K.filter(k=>k.status==='chosen'),csv=[['Name','Team','Hat','Shirt size','Address 1','Address 2','City','State','ZIP','Phone','Email'],...rows.map(k=>[k.ship_name,TEAMS[k.team],k.hat_name,k.shirt_size,k.ship_line1,k.ship_line2,k.ship_city,k.ship_state,k.ship_zip,k.ship_phone,amb(k.ambassador_id).email])].map(r=>r.map(q).join(',')).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='welcome-kits-to-ship-'+new Date().toISOString().slice(0,10)+'.csv';a.click()});
+ $('#wrf').onsubmit=async e=>{e.preventDefault();const sizes=$('#w_z').value.split(/[,\s]+/).map(x=>x.trim().toUpperCase()).filter(Boolean);if(!sizes.length)return toast('Add at least one shirt size.',true);
+  const w={...W,days:Math.max(0,parseInt($('#w_d').value,10)||0),points:Math.max(0,parseInt($('#w_p').value,10)||0),since:$('#w_s').value||null,sizes,auto:$('#w_a').checked,show_prelaunch:$('#w_pre').checked};
+  try{await run(sb.from('settings').update({welcome:w}).eq('id',1));await run(sb.rpc('welcome_refresh'));toast('Rule saved');await loadAll();render()}catch(err){toast(errMsg(err),true)}}}
+function kitDetail(id){const k=S.kits.find(x=>x.ambassador_id===id),a=amb(id),[l,c]=KST[k.status],addr=shipTo(k);
+ dialogOpen(`<h2>${esc(a.name)}</h2><p class="mute">${TEAMS[k.team]} · ${esc(a.email)}${a.phone?' · '+esc(a.phone):''} · <span class="pill ${c}">${l}</span></p>
+ ${k.hat_name||k.shirt_size?`<p><b>${esc(k.hat_name||'No hat yet')}</b> · shirt <b>${esc(k.shirt_size||'?')}</b></p>`:'<p class="mute">They haven\'t picked a hat and size yet. They see a "Claim your welcome package" card in their app.</p>'}
+ ${addr.length?`<div class="card" style="margin:0 0 10px"><small class="mute">Ship to</small><br>${addr.map(esc).join('<br>')}${k.ship_phone?'<br>'+esc(k.ship_phone):''}<p></p><button type="button" class="sm" id="kcopy">Copy address</button></div>`:''}
+ <div class="row"><div><label for="k_tr">Tracking number</label><input id="k_tr" value="${esc(k.tracking||'')}" placeholder="1Z… or USPS number"></div><div><label for="k_st">Status</label><select id="k_st">${Object.entries(KST).map(([v,[t]])=>`<option value="${v}" ${v===k.status?'selected':''}>${t}</option>`).join('')}</select></div></div>
+ <label for="k_n">Notes (only you see these)</label><textarea id="k_n">${esc(k.notes||'')}</textarea>
+ <p class="mute"><small>Added ${fmtD(k.eligible_at)}${k.source==='legacy'?' (existing member)':''}${k.chosen_at?' · picked '+fmtD(k.chosen_at):''}${k.shipped_at?' · shipped '+fmtD(k.shipped_at):''}${k.received_at?' · received '+fmtD(k.received_at):''}</small></p><p class="err" id="derr"></p>
+ <div class="btns">${k.status==='chosen'?'<button class="pri" value="ship">Mark shipped</button>':''}${k.status==='shipped'?'<button class="pri" value="got">Mark received</button>':''}<button ${['chosen','shipped'].includes(k.status)?'':'class="pri"'} value="save">Save</button><button value="close" formnovalidate>Close</button>${k.status==='eligible'||k.status==='skipped'?'<button class="bad" value="del" formnovalidate>Remove from list</button>':''}</div>`,
+ async v=>{if(v==='del'){if(!confirm('Take '+a.name+' off the welcome kit list?'))return false;await run(sb.from('welcome_kits').delete().eq('ambassador_id',id));return true}
+  let st=v==='ship'?'shipped':v==='got'?'received':$('#k_st').value;const now=new Date().toISOString(),o={tracking:$('#k_tr').value.trim()||null,notes:$('#k_n').value.trim()||null,status:st,updated_at:now};
+  if(st==='shipped'&&!k.shipped_at)o.shipped_at=now;if(st==='received'&&!k.received_at){o.received_at=now;if(!k.shipped_at)o.shipped_at=now}
+  if(['chosen','shipped','received'].includes(st)&&!k.hat_name&&!confirm(a.name+" hasn't picked a hat and size yet. Save anyway?"))return false;
+  await run(sb.from('welcome_kits').update(o).eq('ambassador_id',id));toast('Saved');return true});
+ $('#kcopy')&&($('#kcopy').onclick=()=>{navigator.clipboard.writeText(addr.join('\n')).then(()=>toast('Address copied'))})}
+function kitAdd(){const have=new Set(S.kits.map(k=>k.ambassador_id)),last={};S.subs.forEach(s=>{if(!last[s.ambassador_id]||s.created_at>last[s.ambassador_id])last[s.ambassador_id]=s.created_at});
+ const A=S.amb.filter(a=>a.status==='active'&&!have.has(a.id)&&inTeam(a)).sort((x,y)=>(y.lifetime_points||0)-(x.lifetime_points||0));
+ dialogOpen(`<h2>Add members</h2><p class="mute">For members who joined before the welcome package started. Tick who has earned one; they'll see a "Claim your welcome package" card in their app. Sorted by lifetime points.</p>
+ ${A.length?`<div class="btns"><button type="button" class="sm" id="ka_act">Tick everyone active in the last 120 days</button><button type="button" class="sm" id="ka_none">Clear</button></div><p></p>
+ <ul class="feed kalist">${A.map(a=>`<li><label class="chk" style="margin:0;flex:1"><input type="checkbox" class="ka" value="${esc(a.id)}" data-act="${last[a.id]?1:''}"> <span><b>${esc(a.name)}</b>${a.staff?` <span class="pill">${esc(a.staff)}</span>`:''}<br><small class="mute">${(a.teams||[]).map(t=>TEAMS[t]).join(' + ')} · ${fmtN(a.lifetime_points)} lifetime${a.joined?' · joined '+fmtD(a.joined):''}${last[a.id]?' · active '+fmtD(last[a.id]):''}</small></span></label></li>`).join('')}</ul>`:'<p>Everyone on the roster is already on the list.</p>'}
+ <p class="err" id="derr"></p><div class="btns">${A.length?'<button class="pri" value="add">Add ticked members</button>':''}<button value="close" formnovalidate>Close</button></div>`,
+ async()=>{const ids=[...document.querySelectorAll('.ka:checked')].map(x=>x.value);if(!ids.length)throw new Error('Tick at least one member.');
+  const rows=ids.map(id=>{const a=amb(id);return{ambassador_id:id,team:team&&(a.teams||[]).includes(team)?team:(a.teams||[]).includes('backwoods')?'backwoods':'legends',source:'legacy'}});
+  await run(sb.from('welcome_kits').insert(rows));toast(ids.length+' added');return true});
+ $('#ka_act')&&($('#ka_act').onclick=()=>document.querySelectorAll('.ka').forEach(c=>{if(c.dataset.act)c.checked=true}));$('#ka_none')&&($('#ka_none').onclick=()=>document.querySelectorAll('.ka').forEach(c=>c.checked=false))}
+function hatForm(h){h=h||{active:true,team:team||null,sort:(S.hats.length+1)*10};let file=null;
+ dialogOpen(`<h2>${h.id?'Edit hat':'Add a hat'}</h2>
+ <label for="h_nm">Hat name</label><input id="h_nm" required value="${esc(h.name||'')}" placeholder="Tan rope cap">
+ <div class="row"><div><label for="h_tm">Team</label><select id="h_tm"><option value="">Both teams</option>${Object.entries(TEAMS).map(([k,v])=>`<option value="${k}" ${h.team===k?'selected':''}>${v} only</option>`).join('')}</select></div><div><label for="h_so">Order in the list</label><input id="h_so" type="number" step="1" value="${h.sort??0}"></div></div>
+ <label for="h_ph">Photo${h.photo_path?' (pick one to replace it)':''}</label><input id="h_ph" type="file" accept="image/*"><img id="h_pv" class="thumb" ${hatSrc(h)?`src="${esc(hatSrc(h))}"`:'hidden'} alt="">
+ <label class="chk"><input type="checkbox" id="h_ac" ${h.active?'checked':''}> Show this hat to members</label><p class="err" id="derr"></p>
+ <div class="btns"><button class="pri" value="save">Save</button><button value="close" formnovalidate>Cancel</button>${h.id&&!S.kits.some(k=>k.hat_id===h.id)?'<button class="bad" value="del" formnovalidate>Delete</button>':''}</div>`,
+ async v=>{if(v==='del'){if(!confirm('Delete this hat?'))return false;await run(sb.from('welcome_hats').delete().eq('id',h.id));return true}
+  const o={name:$('#h_nm').value.trim(),team:$('#h_tm').value||null,sort:parseInt($('#h_so').value,10)||0,active:$('#h_ac').checked};if(!o.name)throw new Error('Give the hat a name.');
+  if(file){const b=await squareJpeg(file,900),path='hats/'+Date.now()+'.jpg';await run(sb.storage.from('kit').upload(path,b,{contentType:'image/jpeg'}));o.photo_path=path}
+  if(h.id)await run(sb.from('welcome_hats').update(o).eq('id',h.id));else await run(sb.from('welcome_hats').insert(o));toast('Hat saved');return true});
+ $('#h_ph').onchange=e=>{file=e.target.files[0]||null;const im=$('#h_pv');if(file){im.src=URL.createObjectURL(file);im.hidden=false}}}
+// Hat photos: center-crop to a square and shrink so the picker loads fast on phones.
+async function squareJpeg(f,n){try{const bmp=await createImageBitmap(f),s=Math.min(bmp.width,bmp.height),z=Math.min(n,s),c=document.createElement('canvas');c.width=c.height=z;
+ c.getContext('2d').drawImage(bmp,(bmp.width-s)/2,(bmp.height-s)/2,s,s,0,0,z,z);return await new Promise(r=>c.toBlob(r,'image/jpeg',.86))}catch(e){throw new Error('Could not use that photo. Try a JPG or PNG.')}}
+
 // ---------- Settings ----------
 function settings(){main.innerHTML=`<h1>Settings</h1>
  <form class="card" id="rr"><h2 style="margin-top:0">Rebate rule</h2><p class="mute">Ambassadors who reach the points can send a receipt from their dealer. You approve a percentage of the branded items and pay it by PayPal.</p>
@@ -281,7 +354,7 @@ function dialogOpen(html,onSave){const d=$('#dlg'),f=$('#dlgf');f.innerHTML=html
 async function start(){const {data:{user}}=await sb.auth.getUser();myEmail=user?.email||myEmail;
  let ok=false;try{ok=await run(sb.rpc('is_admin'))}catch(e){}
  if(!ok){hideSplash();main.innerHTML=`<div class="hero center"><h1>No director access</h1><p class="mute">${esc(myEmail)} isn't set up as a director. Ambassadors should use their team link instead.</p><p><a href="../backwoods/">Backwoods</a> · <a href="../legends/">Legends</a></p><button id="o2" style="max-width:260px">Sign out</button></div>`;$('#o2').onclick=signOut;$('#out').hidden=false;return}
- main.innerHTML='<p class="mute">Loading…</p>';try{await loadAll()}catch(e){hideSplash();main.innerHTML=`<div class="card err">Couldn't load: ${esc(errMsg(e))}</div>`;return}await finishFacebook();render()}
+ main.innerHTML='<p class="mute">Loading…</p>';try{await loadAll()}catch(e){hideSplash();main.innerHTML=`<div class="card err">Couldn't load: ${esc(errMsg(e))}</div>`;return}await finishFacebook();try{if(await run(sb.rpc('welcome_refresh')))await loadAll()}catch(e){}render()}
 (async()=>{if(!C.supabaseUrl)return main.innerHTML='<div class="card err">Not configured.</div>';
  sb=window.supabase.createClient(C.supabaseUrl,C.anonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:'fieldteam-director'}});
  const {data:{session}}=await sb.auth.getSession();myEmail=session?.user?.email||'';

@@ -18,9 +18,11 @@ function toast(t,bad){const d=document.createElement('div');d.className='toast';
 const errMsg=e=>e?.message||e?.error_description||String(e);
 async function run(p){const r=await p;if(r.error)throw r.error;return r.data}
 
+function hideSplash(){const s=document.getElementById('splash');if(s&&!s.classList.contains('gone')){s.classList.add('gone');setTimeout(()=>s.remove(),500)}}
+setTimeout(hideSplash,5000);
 // ---------- sign in ----------
 function signIn(step,msg){$('#tabs').hidden=true;$('#pick').hidden=true;$('#out').hidden=true;
- main.innerHTML=`<div class="hero center" style="max-width:420px;margin:0 auto"><h1>Director sign in</h1><p class="mute">For the Field Team director and J&amp;J staff.</p>
+ hideSplash();main.innerHTML=`<div class="dir-photos" aria-hidden="true"><i class="bw"></i><i class="lg"></i></div><div class="dir-logos"><img src="../icons/backwoods-logo-white.png" alt="Backwoods"><img src="../icons/legends-logo-light.png" alt="Legends" class="lgd"></div><div class="hero center" style="max-width:420px;margin:0 auto;padding-top:0"><h1>Director sign in</h1><p class="mute">For the Field Team director and J&amp;J staff.</p>
  <form id="f" class="card" style="text-align:left">${step==='code'?`<p>We emailed a 6-digit code to <b>${esc(myEmail)}</b>.</p><label for="code">Code</label><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" required><p></p><button class="pri">Sign in</button><p></p><button type="button" id="back">Use a different email</button>`:`<label for="em">Email</label><input id="em" type="email" autocomplete="email" required value="${esc(myEmail)}"><p></p><button class="pri">Email me a sign-in code</button>`}<p class="err">${esc(msg||'')}</p></form></div>`;
  $('#back')&&($('#back').onclick=()=>signIn('email'));
  $('#f').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('.pri');b.disabled=true;
@@ -56,7 +58,7 @@ function shell(){const nav=$('#tabs');nav.hidden=false;$('#pick').hidden=false;$
 // Phone layout: give each table cell its column name so rows can show as cards.
 const labelTables=()=>main.querySelectorAll('.tblwrap table').forEach(t=>{const h=[...t.querySelectorAll('thead th')].map(th=>th.textContent.trim());t.querySelectorAll('tbody tr').forEach(tr=>[...tr.children].forEach((td,i)=>{if(!td.hasAttribute('data-label'))td.setAttribute('data-label',h[i]||'')}))});
 new MutationObserver(labelTables).observe(main,{childList:true,subtree:true});
-function render(){shell();({review,payouts,tasks,ambassadors,dealers,social,settings})[tab]();scrollTo(0,0)}
+function render(){hideSplash();shell();({review,payouts,tasks,ambassadors,dealers,social,settings})[tab]();scrollTo(0,0)}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-tab]');if(t){tab=t.dataset.tab;q='';render()}});
 const theme=()=>{document.body.className='director '+(team||'both')};theme();
 $('#team').onchange=e=>{team=e.target.value;localStorage.setItem('dir_team',team);theme();render()};
@@ -262,8 +264,8 @@ function dialogOpen(html,onSave){const d=$('#dlg'),f=$('#dlgf');f.innerHTML=html
 // ---------- start ----------
 async function start(){const {data:{user}}=await sb.auth.getUser();myEmail=user?.email||myEmail;
  let ok=false;try{ok=await run(sb.rpc('is_admin'))}catch(e){}
- if(!ok){main.innerHTML=`<div class="hero center"><h1>No director access</h1><p class="mute">${esc(myEmail)} isn't set up as a director. Ambassadors should use their team link instead.</p><p><a href="../backwoods/">Backwoods</a> · <a href="../legends/">Legends</a></p><button id="o2" style="max-width:260px">Sign out</button></div>`;$('#o2').onclick=signOut;$('#out').hidden=false;return}
- main.innerHTML='<p class="mute">Loading…</p>';try{await loadAll()}catch(e){main.innerHTML=`<div class="card err">Couldn't load: ${esc(errMsg(e))}</div>`;return}await finishFacebook();render()}
+ if(!ok){hideSplash();main.innerHTML=`<div class="hero center"><h1>No director access</h1><p class="mute">${esc(myEmail)} isn't set up as a director. Ambassadors should use their team link instead.</p><p><a href="../backwoods/">Backwoods</a> · <a href="../legends/">Legends</a></p><button id="o2" style="max-width:260px">Sign out</button></div>`;$('#o2').onclick=signOut;$('#out').hidden=false;return}
+ main.innerHTML='<p class="mute">Loading…</p>';try{await loadAll()}catch(e){hideSplash();main.innerHTML=`<div class="card err">Couldn't load: ${esc(errMsg(e))}</div>`;return}await finishFacebook();render()}
 (async()=>{if(!C.supabaseUrl)return main.innerHTML='<div class="card err">Not configured.</div>';
  sb=window.supabase.createClient(C.supabaseUrl,C.anonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:'fieldteam-director'}});
  const {data:{session}}=await sb.auth.getSession();myEmail=session?.user?.email||'';session?start():signIn('email')})();

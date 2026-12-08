@@ -58,3 +58,20 @@ input[type=search]{min-height:42px}
  .tblwrap td:first-child::before{display:none}
  .tblwrap td:empty{display:none}
 }
+
+/* Splash + sign-in: both brands */
+.dir-photos,.dsp-ph{display:grid;grid-template-columns:1fr 1fr}
+.dir-photos i,.dsp-ph i{display:block;background-size:cover;background-position:center}
+.dir-photos i.bw,.dsp-ph i.bw{background-image:url(../hero/backwoods-fall.jpg)}
+.dir-photos i.lg,.dsp-ph i.lg{background-image:url(../hero/legends-winter.jpg);background-position:center 30%}
+.dir-photos{height:min(42vw,300px);margin:-18px -18px 0;-webkit-mask-image:linear-gradient(180deg,#000 55%,transparent);mask-image:linear-gradient(180deg,#000 55%,transparent)}
+.dir-logos{display:flex;align-items:center;justify-content:center;gap:28px;margin:-34px 0 18px;position:relative}
+.dir-logos img{height:44px;width:auto}.dir-logos img.lgd{height:64px}
+.dsplash{flex-direction:column}
+.dsp-ph{position:absolute;inset:0;opacity:.7}
+.dsp-ph::after{content:"";position:absolute;inset:0;background:radial-gradient(70% 60% at 50% 50%,rgba(0,0,0,.35),rgba(0,0,0,.85))}
+.dsp-ph{position:absolute}.dsp-in{position:relative;text-align:center}
+.dsplash .dir-logos{margin:0 0 14px}.dsplash .dir-logos img{height:52px}.dsplash .dir-logos img.lgd{height:78px}
+.dsp-t{font:700 26px var(--hf);color:#F2F1EC;letter-spacing:.03em;margin:0}
+@media(max-width:600px){.dir-logos{gap:18px}.dir-logos img{height:32px}.dir-logos img.lgd{height:48px}.dsplash .dir-logos img{height:36px}.dsplash .dir-logos img.lgd{height:56px}.dsp-t{font-size:21px}}
+#splash.dsplash .dir-logos img{width:auto}

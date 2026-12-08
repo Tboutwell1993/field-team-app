@@ -29,3 +29,5 @@ nav button{border:0;border-radius:0;background:none;min-height:60px;font-size:15
 [hidden]{display:none!important}
 header img{height:52px}
 body.legends nav button[aria-current=true]{color:#9fc0da}
+
+fieldset.has{border:0;padding:0;margin:0 0 16px}fieldset.has legend{font-weight:600;margin-bottom:6px;padding:0}fieldset.has label.chk{display:inline-flex;align-items:center;gap:6px;margin-right:18px}fieldset.has label.chk input{width:auto;margin:0}fieldset.has .hv{margin-top:8px}

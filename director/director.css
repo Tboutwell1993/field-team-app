@@ -87,3 +87,6 @@ button.kpi{text-align:left;width:auto;min-height:0;font:inherit;cursor:pointer}b
 .hatc img,.hatc .nohat{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;background:#fff}
 .hatc .nohat{background:var(--line);display:grid;place-items:center;color:var(--mute);font-size:15px}.hatc.add .nohat{font-size:40px}
 .kalist{max-height:50vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:0 10px}
+
+/* To-Do tab */
+ol.todo{list-style:none;padding:0;margin:0 0 14px;counter-reset:td}ol.todo>li{counter-increment:td;display:flex;gap:12px;align-items:flex-start;margin-bottom:10px;padding:12px 14px;line-height:1.5}ol.todo>li::before{content:counter(td);flex:0 0 26px;height:26px;border-radius:50%;background:var(--line);display:grid;place-items:center;font-weight:700;font-size:13px}ol.todo>li>div{flex:1;min-width:0}ol.todo>li[data-tab]{cursor:pointer}ol.todo>li[data-tab]:hover{border-color:var(--accent)}ol.todo>li.urgent{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}ol.todo>li.urgent::before{background:var(--accent);color:#111}ol.todo .go{flex:0 0 auto;white-space:nowrap;align-self:center}ol.todo .feed li{display:flex;justify-content:space-between;gap:10px}

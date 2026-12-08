@@ -12,7 +12,7 @@ const TEAMS={backwoods:'Backwoods',legends:'Legends'};
 const LIM={'':'No limit',once:'Once',week:'Once a week',month:'Once a month'};const hdl=id=>$(id).value.trim().replace(/^@+/,'').toLowerCase()||null;
 const limTxt=m=>(m.limit_rule==='week'||m.limit_rule==='month')&&(m.limit_count||1)>1?m.limit_count+' times a '+m.limit_rule:LIM[m.limit_rule||''];
 const TYPES=['Social post','Video / reel','Product review','Event / store visit','Content / photo','Referral','Other'];
-let sb, myEmail='', S={amb:[],mis:[],subs:[],pay:[],deal:[],set:{rebate_points:4500,rebate_rate:30},admins:[],kits:[],hats:[]}, tab='review', team=localStorage.getItem('dir_team')||'', q='';
+let sb, myEmail='', S={amb:[],mis:[],subs:[],pay:[],deal:[],set:{rebate_points:4500,rebate_rate:30},admins:[],kits:[],hats:[]}, tab='todo', team=localStorage.getItem('dir_team')||'', q='';
 
 function toast(t,bad){const d=document.createElement('div');d.className='toast';if(bad)d.style.background='#b3261e';d.textContent=t;document.body.append(d);setTimeout(()=>d.remove(),bad?6000:2600)}
 const errMsg=e=>e?.message||e?.error_description||String(e);
@@ -54,14 +54,14 @@ const misName=s=>s.kind==='receipt'?'Rebate receipt':(S.mis.find(m=>m.id===s.mis
 const dealerOf=a=>team==='legends'&&a.leg_dealer?a.leg_dealer:a.dealer;
 
 // ---------- shell ----------
-const TABS=[['review','Review'],['payouts','Payouts'],['tasks','Tasks'],['ambassadors','Ambassadors'],['dealers','Dealers'],['social','Social'],['kits','Welcome Kits'],['settings','Settings']];
+const TABS=[['todo','To-Do'],['review','Review'],['payouts','Payouts'],['tasks','Tasks'],['ambassadors','Team Members'],['dealers','Dealers'],['social','Social'],['kits','Welcome Kits'],['settings','Settings']];
 function shell(){const nav=$('#tabs');nav.hidden=false;$('#pick').hidden=false;$('#out').hidden=false;$('#team').value=team;
  const pend=S.subs.filter(s=>s.status==='pending'&&inTeam(amb(s.ambassador_id))).length, owed=S.pay.filter(p=>p.status==='owed'&&inTeam(amb(p.ambassador_id))).length, toShip=S.kits.filter(k=>k.status==='chosen'&&(!team||k.team===team)).length;
  nav.innerHTML=TABS.map(([k,l])=>`<button data-tab="${k}" aria-current="${tab===k}">${l}${k==='review'&&pend?`<span class="n">${pend}</span>`:''}${k==='payouts'&&owed?`<span class="n">${owed}</span>`:''}${k==='kits'&&toShip?`<span class="n">${toShip}</span>`:''}</button>`).join('')}
 // Phone layout: give each table cell its column name so rows can show as cards.
 const labelTables=()=>main.querySelectorAll('.tblwrap table').forEach(t=>{const h=[...t.querySelectorAll('thead th')].map(th=>th.textContent.trim());t.querySelectorAll('tbody tr').forEach(tr=>[...tr.children].forEach((td,i)=>{if(!td.hasAttribute('data-label'))td.setAttribute('data-label',h[i]||'')}))});
 new MutationObserver(labelTables).observe(main,{childList:true,subtree:true});
-function render(){hideSplash();shell();({review,payouts,tasks,ambassadors,dealers,social,kits,settings})[tab]();scrollTo(0,0)}
+function render(){hideSplash();shell();({todo,review,payouts,tasks,ambassadors,dealers,social,kits,settings})[tab]();scrollTo(0,0)}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-tab]');if(t){tab=t.dataset.tab;q='';render()}});
 const theme=()=>{document.body.className='director '+(team||'both')};theme();
 $('#team').onchange=e=>{team=e.target.value;localStorage.setItem('dir_team',team);theme();render()};
@@ -70,6 +70,18 @@ $('#out').onclick=signOut;
 // ---------- Review ----------
 const signed=new Map();
 async function proofUrl(p){if(!p)return null;if(signed.has(p))return signed.get(p);const r=await sb.storage.from('proofs').createSignedUrl(p,3600);const u=r.data?.signedUrl||null;signed.set(p,u);return u}
+// ---------- To-Do (same list as the 1st/15th reminder email: rpc director_todo) ----------
+const TABNAME=Object.fromEntries(TABS);
+async function todo(){main.innerHTML='<h1>To-Do</h1><p class="mute">Loading…</p>';let T;
+ try{T=await run(sb.rpc('director_todo'))}catch(err){main.innerHTML=`<h1>To-Do</h1><div class="card">${esc(errMsg(err))}</div>`;return}
+ if(tab!=='todo')return;const d=T.digest,pend=T.pending,ago=x=>x==null?'':`${x} day${x===1?'':'s'}`;
+ const drops=(T.dealer_drops||[]).map(x=>`<li><span><b>${esc(x.dealer)}</b><br><small class="mute">${esc(x.amb||'')}</small></span><span style="text-align:right">${fmt$0(x.cur)}<br><small style="color:#e07a6a">${Math.round((x.cur/x.prior-1)*100)}% vs ${fmt$0(x.prior)}</small></span></li>`).join('');
+ const gaps=(T.dealer_gaps||[]).map(x=>`<li><span><b>${esc(x.dealer)}</b></span><span>${fmt$0(x.cur)} / 12 mo</span></li>`).join('');
+ main.innerHTML=`<h1>To-Do</h1><p class="mute">Live. It's the same list as your reminder email on the 1st and 15th, and it covers both teams. Tap an item to jump to its tab.</p>
+ <div class="kpis"><button class="kpi" data-tab="review"><b>${fmtN(pend)}</b><span>waiting for review${pend&&T.old_days?` · oldest ${ago(T.old_days)}`:''}</span></button><button class="kpi" data-tab="payouts"><b>${fmt$(d.owed_total)}</b><span>owed${d.owed_unsent?` · ${d.owed_unsent} not sent to Nathan`:''}</span></button><button class="kpi" data-tab="ambassadors"><b>${fmtN(d.active_30)} of ${fmtN(d.ambassadors)}</b><span>active in 30 days</span></button><button class="kpi" data-tab="tasks"><b>${fmtN(d.active_missions)}</b><span>open tasks${T.since_new!=null?` · newest ${ago(T.since_new)} old`:''}</span></button></div>
+ <ol class="todo">${T.items.map(i=>`<li class="card${i.urgent?' urgent':''}"${i.tab?` data-tab="${esc(i.tab)}" role="button" tabindex="0"`:''}><div>${i.lead?`<b>${esc(i.lead)}</b> `:''}${esc(i.text)}${i.list==='dealer_drops'?`<ul class="feed" style="margin-top:8px">${drops}</ul>`:''}${i.list==='dealer_gaps'?`<ul class="feed" style="margin-top:8px">${gaps}</ul>`:''}</div>${i.tab?`<small class="mute go">${esc(TABNAME[i.tab]||'')} ›</small>`:''}</li>`).join('')}</ol>
+ <p class="mute" style="font-size:13px">Last 15 days: ${fmtN(d.approved_15)} submissions approved, ${fmtN(d.points_15)} points earned, ${fmt$(d.paid_15)} paid out.</p>`}
+
 function review(){const pend=S.subs.filter(s=>s.status==='pending'&&inTeam(amb(s.ambassador_id)));
  const done=S.subs.filter(s=>s.status!=='pending'&&inTeam(amb(s.ambassador_id))).slice(0,25);
  main.innerHTML=`<h1>Review</h1><p class="mute">${pend.length?`${pend.length} waiting. Oldest first.`:'Nothing waiting. Nice.'}</p>
@@ -144,7 +156,7 @@ function taskForm(m){m=m||{active:true,teams:[],points:100,limit_rule:'week'};co
 function ambassadors(){const A=S.amb.filter(inTeam).filter(a=>!q||(a.name+' '+a.email+' '+(a.dealer||'')+' '+(a.location||'')).toLowerCase().includes(q.toLowerCase()));
  const last={};S.subs.forEach(s=>{if(!last[s.ambassador_id]||s.created_at>last[s.ambassador_id])last[s.ambassador_id]=s.created_at});
  const act=S.amb.filter(inTeam).filter(a=>last[a.id]&&Date.now()-new Date(last[a.id])<30*864e5).length;
- main.innerHTML=`<div class="row"><h1>Ambassadors</h1><button class="pri auto" id="new">Add ambassador</button></div>
+ main.innerHTML=`<div class="row"><h1>Team Members</h1><button class="pri auto" id="new">Add team member</button></div>
  <div class="kpis"><div class="kpi"><b>${fmtN(S.amb.filter(inTeam).filter(a=>a.status==='active').length)}</b><span>on the roster</span></div><div class="kpi"><b>${fmtN(act)}</b><span>active in the last 30 days</span></div><div class="kpi"><b>${fmtN(S.amb.filter(inTeam).filter(a=>!a.staff&&a.points_balance>=a.rebate_points).length)}</b><span>have enough points for a rebate</span></div></div>
  <input type="search" id="q" placeholder="Search name, email, dealer or town" value="${esc(q)}" aria-label="Search ambassadors"><p></p>
  <div class="tblwrap"><table><thead><tr><th>Name</th><th>Team</th><th>Dealer</th><th class="num">Points</th><th class="num">Lifetime</th><th>Last activity</th></tr></thead><tbody>${A.map(a=>`<tr class="click" data-a="${esc(a.id)}"><td><b>${esc(a.name)}</b>${a.staff?` <span class="pill">${esc(a.staff)}</span>`:''}${a.status!=='active'?` <span class="pill rejected">${esc(a.status)}</span>`:''}<br><small class="mute">${esc(a.email)}</small></td><td>${(a.teams||[]).map(t=>TEAMS[t]).join(', ')||'<span class="err">none</span>'}</td><td>${esc(dealerOf(a)||(a.path==='online'?'Online':''))}</td><td class="num">${fmtN(a.points_balance)}</td><td class="num">${fmtN(a.lifetime_points)}</td><td>${last[a.id]?fmtD(last[a.id]):'<span class="mute">—</span>'}</td></tr>`).join('')}</tbody></table></div>`;

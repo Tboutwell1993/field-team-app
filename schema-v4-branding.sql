@@ -7,3 +7,7 @@ alter table settings add column if not exists tiers jsonb not null default
 -- Public 'avatars' bucket; each person uploads to their own auth.uid() folder.
 -- create policy avatar_add on storage.objects for insert to authenticated with check (bucket_id='avatars' and (storage.foldername(name))[1]=auth.uid()::text and my_ambassador_id() is not null);
 -- set_my_photo(p text): security definer, checks the path starts with auth.uid(), updates ambassadors.photo_path.
+
+-- Member directory (2026-12-08, migration member_directory): security definer member_directory() returns only
+-- id, name, teams, dealer, leg_dealer, town (location), photo_path, rank (null while prelaunch), director flag,
+-- social handles and joined, for active non-staff members plus directors. Callable by ambassadors and admins only.

@@ -1,5 +1,6 @@
 :root{--bg:#f4f4f2;--panel:#fff;--ink:#1c1e1c;--mute:#57584f;--line:#d6d6d0;--brand:#1c1e1c;--accent:#1c1e1c;--on:#fff;--hf:'EB Garamond',Georgia,serif;--bf:'Montserrat',system-ui,sans-serif;color-scheme:light}
-body.backwoods:not(.director){--bg:#0f100f;--panel:#1c1e1c;--ink:#F2F1EC;--mute:#a9a99f;--line:#33352f;--brand:#0f100f;--accent:#FFD100;--on-accent:#1c1e1c;color-scheme:dark}
+body.backwoods{--bg:#0f100f;--panel:#1c1e1c;--ink:#F2F1EC;--mute:#a9a99f;--line:#33352f;--brand:#0f100f;--accent:#FFD100;--on-accent:#1c1e1c;color-scheme:dark}
+body.both{--bg:#0e0e0e;--panel:#1b1b1b;--ink:#F2F1EC;--mute:#a7a59d;--line:#303030;--brand:#0e0e0e;--accent:#D6D2C4;--on-accent:#1c1c1c;color-scheme:dark}
 body.legends{--bg:#000;--panel:#1A1A1A;--ink:#F5F2E9;--mute:#a9a498;--line:#2f2f2f;--brand:#000;--accent:#23B1BD;--on-accent:#1C1C1C;--hf:'EB Garamond',Georgia,serif;--bf:'Inter',system-ui,sans-serif;color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}body{background:var(--bg);color:var(--ink);font:17px/1.5 var(--bf);-webkit-tap-highlight-color:transparent;min-height:100dvh}
@@ -80,13 +81,13 @@ nav{grid-template-columns:repeat(4,1fr)}
 .feed li>.pill,.feed li>b{align-self:center;flex:none}
 
 /* Backwoods dark theme, yellow accent (Pantone 109C) */
-body.backwoods:not(.director) .banner{--stripe:#FFD100;background:radial-gradient(120% 90% at 85% 0%,#2a2c27 0%,#0f100f 65%)}
-body.backwoods:not(.director) .banner.photo{background:var(--hero) center 30%/cover,#0f100f}
-body.backwoods:not(.director) nav button[aria-current=true]{color:#FFD100}
-body.backwoods:not(.director) .prog{--stripe-c:#FFD100}body.backwoods:not(.director) .meter i{background:#FFD100}body.backwoods:not(.director) .meter.big i{background:linear-gradient(90deg,#b8930a,#FFD100)}
-body.backwoods:not(.director) .avatar{background:#57584f}
-body.backwoods:not(.director) .mcard{border-color:#FFD100}
-body.backwoods:not(.director) .pill.pending{background:#FFD100}
+body.backwoods .banner{--stripe:#FFD100;background:radial-gradient(120% 90% at 85% 0%,#2a2c27 0%,#0f100f 65%)}
+body.backwoods .banner.photo{background:var(--hero) center 30%/cover,#0f100f}
+body.backwoods nav button[aria-current=true]{color:#FFD100}
+body.backwoods .prog{--stripe-c:#FFD100}body.backwoods .meter i{background:#FFD100}body.backwoods .meter.big i{background:linear-gradient(90deg,#b8930a,#FFD100)}
+body.backwoods .avatar{background:#57584f}
+body.backwoods .mcard{border-color:#FFD100}
+body.backwoods .pill.pending{background:#FFD100}
 body.legends header img{height:62px;margin:-6px 0}
 #splash img.lg{width:min(260px,64vw)}
 body.legends .mc-top img{height:58px}

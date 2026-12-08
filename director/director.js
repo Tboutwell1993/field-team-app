@@ -19,7 +19,7 @@ const errMsg=e=>e?.message||e?.error_description||String(e);
 async function run(p){const r=await p;if(r.error)throw r.error;return r.data}
 
 // ---------- sign in ----------
-function signIn(step,msg){$('#tabs').hidden=true;$('#team').hidden=true;$('#out').hidden=true;
+function signIn(step,msg){$('#tabs').hidden=true;$('#pick').hidden=true;$('#out').hidden=true;
  main.innerHTML=`<div class="hero center" style="max-width:420px;margin:0 auto"><h1>Director sign in</h1><p class="mute">For the Field Team director and J&amp;J staff.</p>
  <form id="f" class="card" style="text-align:left">${step==='code'?`<p>We emailed a 6-digit code to <b>${esc(myEmail)}</b>.</p><label for="code">Code</label><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" required><p></p><button class="pri">Sign in</button><p></p><button type="button" id="back">Use a different email</button>`:`<label for="em">Email</label><input id="em" type="email" autocomplete="email" required value="${esc(myEmail)}"><p></p><button class="pri">Email me a sign-in code</button>`}<p class="err">${esc(msg||'')}</p></form></div>`;
  $('#back')&&($('#back').onclick=()=>signIn('email'));
@@ -50,7 +50,7 @@ const dealerOf=a=>team==='legends'&&a.leg_dealer?a.leg_dealer:a.dealer;
 
 // ---------- shell ----------
 const TABS=[['review','Review'],['payouts','Payouts'],['tasks','Tasks'],['ambassadors','Ambassadors'],['dealers','Dealers'],['social','Social'],['settings','Settings']];
-function shell(){const nav=$('#tabs');nav.hidden=false;$('#team').hidden=false;$('#out').hidden=false;$('#team').value=team;
+function shell(){const nav=$('#tabs');nav.hidden=false;$('#pick').hidden=false;$('#out').hidden=false;$('#team').value=team;
  const pend=S.subs.filter(s=>s.status==='pending'&&inTeam(amb(s.ambassador_id))).length, owed=S.pay.filter(p=>p.status==='owed'&&inTeam(amb(p.ambassador_id))).length;
  nav.innerHTML=TABS.map(([k,l])=>`<button data-tab="${k}" aria-current="${tab===k}">${l}${k==='review'&&pend?`<span class="n">${pend}</span>`:''}${k==='payouts'&&owed?`<span class="n">${owed}</span>`:''}</button>`).join('')}
 // Phone layout: give each table cell its column name so rows can show as cards.
@@ -58,7 +58,8 @@ const labelTables=()=>main.querySelectorAll('.tblwrap table').forEach(t=>{const 
 new MutationObserver(labelTables).observe(main,{childList:true,subtree:true});
 function render(){shell();({review,payouts,tasks,ambassadors,dealers,social,settings})[tab]();scrollTo(0,0)}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-tab]');if(t){tab=t.dataset.tab;q='';render()}});
-$('#team').onchange=e=>{team=e.target.value;localStorage.setItem('dir_team',team);render()};
+const theme=()=>{document.body.className='director '+(team||'both')};theme();
+$('#team').onchange=e=>{team=e.target.value;localStorage.setItem('dir_team',team);theme();render()};
 $('#out').onclick=signOut;
 
 // ---------- Review ----------

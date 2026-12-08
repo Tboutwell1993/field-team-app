@@ -1,6 +1,6 @@
 :root{--bg:#f4f4f2;--panel:#fff;--ink:#1c1e1c;--mute:#57584f;--line:#d6d6d0;--brand:#1c1e1c;--accent:#1c1e1c;--on:#fff;--hf:'EB Garamond',Georgia,serif;--bf:'Montserrat',system-ui,sans-serif;color-scheme:light}
 body.backwoods:not(.director){--bg:#0f100f;--panel:#1c1e1c;--ink:#F2F1EC;--mute:#a9a99f;--line:#33352f;--brand:#0f100f;--accent:#FFD100;--on-accent:#1c1e1c;color-scheme:dark}
-body.legends{--bg:#000;--panel:#1A1A1A;--ink:#F5F2E9;--mute:#a9a498;--line:#2f2f2f;--brand:#000;--accent:#3e6a8a;--hf:'EB Garamond',Georgia,serif;--bf:'Inter',system-ui,sans-serif;color-scheme:dark}
+body.legends{--bg:#000;--panel:#1A1A1A;--ink:#F5F2E9;--mute:#a9a498;--line:#2f2f2f;--brand:#000;--accent:#23B1BD;--on-accent:#1C1C1C;--hf:'EB Garamond',Georgia,serif;--bf:'Inter',system-ui,sans-serif;color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}body{background:var(--bg);color:var(--ink);font:17px/1.5 var(--bf);-webkit-tap-highlight-color:transparent;min-height:100dvh}
 header{background:var(--brand);color:var(--on);padding:calc(env(safe-area-inset-top) + 14px) 18px 14px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:5;border-bottom:1px solid var(--line)}
@@ -29,7 +29,7 @@ nav button{border:0;border-radius:0;background:none;min-height:60px;font-size:15
 @media(prefers-reduced-motion:no-preference){.meter i{transition:width .6s}}
 [hidden]{display:none!important}
 header img{height:52px}
-body.legends nav button[aria-current=true]{color:#9fc0da}
+body.legends nav button[aria-current=true]{color:#23B1BD}
 
 fieldset.has{border:0;padding:0;margin:0 0 16px}fieldset.has legend{font-weight:600;margin-bottom:6px;padding:0}fieldset.has label.chk{display:inline-flex;align-items:center;gap:6px;margin-right:18px}fieldset.has label.chk input{width:auto;margin:0}fieldset.has .hv{margin-top:8px}
 
@@ -39,7 +39,7 @@ fieldset.has{border:0;padding:0;margin:0 0 16px}fieldset.has legend{font-weight:
 .banner{position:relative;margin:-18px -18px 16px;min-height:230px;padding:18px;display:flex;flex-direction:column;justify-content:flex-end;color:#fff;overflow:hidden;
  background:radial-gradient(120% 90% at 85% 0%,#3a3c36 0%,#1c1e1c 60%);border-bottom:4px solid var(--stripe,#57584f)}
 .banner[data-season=winter]{--stripe:var(--s-winter)}.banner[data-season=spring]{--stripe:var(--s-spring)}.banner[data-season=summer]{--stripe:var(--s-summer)}.banner[data-season=fall]{--stripe:var(--s-fall)}
-body.legends .banner{--stripe:#3e6a8a;background:radial-gradient(120% 90% at 85% 0%,#1d2a35 0%,#000 65%)}
+body.legends .banner{--stripe:#23B1BD;background:radial-gradient(120% 90% at 85% 0%,#0d2a2d 0%,#000 65%)}
 .banner:not(.photo)::before{content:"";position:absolute;inset:0;opacity:.13;background:url(icons/backwoods-logo-white.png) no-repeat 115% 20%/70% auto}
 body.legends .banner:not(.photo)::before{background:none}
 .banner.photo,body.legends .banner.photo{background:var(--hero) center 30%/cover,#1c1e1c;min-height:min(84vw,380px)}
@@ -50,7 +50,7 @@ body.legends .banner:not(.photo)::before{background:none}
 .hi{font:700 28px/1.1 var(--hf);margin:0 0 2px;text-shadow:0 1px 8px rgba(0,0,0,.5)}.sub{margin:0 0 6px;font-size:15px;opacity:.95;text-shadow:0 1px 6px rgba(0,0,0,.6)}
 .bn-line{margin:10px 0 0;font:italic 18px var(--hf);opacity:.92}
 .avatar{position:relative;flex:none;width:64px;height:64px;min-height:0;padding:0;border-radius:50%;border:2px solid #fff;background:#57584f;color:#fff;overflow:visible;display:grid;place-items:center;font:700 24px var(--hf)}
-body.legends .avatar{background:#3e6a8a}
+body.legends .avatar{background:#1e6f76}
 .avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}
 .avatar i{position:absolute;right:-4px;bottom:-4px;width:24px;height:24px;border-radius:50%;background:#fff;color:#1c1e1c;font:700 15px/24px var(--bf);font-style:normal;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.4)}
 .avatar.lg{width:84px;height:84px;font-size:32px}
@@ -62,10 +62,10 @@ svg .pf{fill:var(--pc,#57584f)}svg .ps{fill:none;stroke:#fff;stroke-width:2.5;st
 .tierc{display:flex;gap:14px;align-items:center}.tierc .patch svg{width:60px;height:66px;display:block}.tierc .tn{font:700 22px var(--hf)}
 .prog .prog-h{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.prog b{font:700 26px var(--hf)}
 .meter.big{height:16px;border-radius:8px}.meter.big i{background:linear-gradient(90deg,var(--accent),var(--stripe-c,#57584f))}
-body.backwoods .prog{--stripe-c:#4f7d3a}body.legends .prog{--stripe-c:#9fc0da}
+body.backwoods .prog{--stripe-c:#4f7d3a}body.legends .prog{--stripe-c:#23B1BD}body.legends .meter.big i{background:linear-gradient(90deg,#167a83,#23B1BD)}
 .mcard{position:relative;border-radius:18px;padding:18px;color:#fff;aspect-ratio:1.586;max-width:420px;margin:0 auto 12px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;
  background:linear-gradient(135deg,rgba(28,30,28,.78),rgba(28,30,28,.95)),url(hero/backwoods-card.jpg) center/cover,#1c1e1c;box-shadow:0 10px 30px rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.15)}
-body.legends .mcard{background:linear-gradient(135deg,rgba(10,16,22,.72),rgba(0,0,0,.92)),url(hero/legends-card.jpg) center/cover,#000;border-color:#3e6a8a}
+body.legends .mcard{background:linear-gradient(135deg,rgba(10,16,22,.72),rgba(0,0,0,.92)),url(hero/legends-card.jpg) center/cover,#000;border-color:#23B1BD}
 .mc-top{display:flex;justify-content:space-between;align-items:center}.mc-top img{height:34px;width:auto}.mc-top .wm{font:700 22px var(--hf);letter-spacing:.1em}.mc-top small{font:700 11px var(--bf);letter-spacing:.24em;opacity:.85}
 .mc-mid{display:flex;gap:14px;align-items:center}.mc-name{font:700 24px/1.1 var(--hf);margin:0}.mc-sub{margin:2px 0 0;font-size:14px;opacity:.85}
 .mc-bot{display:flex;gap:22px}.mc-bot small{display:block;font:600 10px var(--bf);letter-spacing:.16em;text-transform:uppercase;opacity:.7}.mc-bot b{font:700 15px var(--bf);letter-spacing:.04em}

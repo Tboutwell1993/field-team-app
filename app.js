@@ -81,11 +81,15 @@ setTimeout(hideSplash,5000);
 // ---------- welcome package ----------
 // Members who finish probation get a Field Team shirt, a hat they pick, a window decal and a koozie.
 const KIT_ITEMS=`a custom ${BR} Field Team shirt, a hat of your choice, a window decal and a koozie`;
-const hatUrl=h=>h?.photo_path?C.supabaseUrl+'/storage/v1/object/public/kit/'+h.photo_path.split('/').map(encodeURIComponent).join('/'):'';
+const hatUrl=h=>h?.photo_path?/^https:\/\//.test(h.photo_path)?h.photo_path:C.supabaseUrl+'/storage/v1/object/public/kit/'+h.photo_path.split('/').map(encodeURIComponent).join('/'):'';
 function trackUrl(t){t=String(t||'').replace(/\s+/g,'');if(!t)return'';if(/^https?:\/\//i.test(t))return t;
  if(/^1Z/i.test(t))return'https://www.ups.com/track?tracknum='+encodeURIComponent(t);if(/^\d{12}$|^\d{15}$/.test(t))return'https://www.fedex.com/fedextrack/?trknbr='+encodeURIComponent(t);
  return'https://tools.usps.com/go/TrackConfirmAction?tLabels='+encodeURIComponent(t)}
-function welcomeCard(){if(!kit||kit.status==='received'||kit.status==='skipped')return'';
+function kitProgress(){if(kit||prelaunch||me.staff||WK.auto===false||!me.joined||(WK.since&&me.joined<WK.since))return'';
+ const days=Math.floor((Date.now()-new Date(me.joined+'T12:00'))/864e5),nd=WK.days??90,np=WK.points??0,intro=subs.some(x=>x.mission_id==='welcome_intro'&&x.status==='approved'),introP=subs.some(x=>x.mission_id==='welcome_intro'&&x.status==='pending');
+ const L=[[days>=nd,`${fmtN(Math.min(days,nd))} of ${fmtN(nd)} days on the team`],...(np?[[(me.lifetime_points||0)>=np,`${fmtN(Math.min(me.lifetime_points||0,np))} of ${fmtN(np)} points`]]:[]),...(WK.intro?[[intro,intro?'Intro post in the Facebook group':introP?'Intro post sent, waiting on Derek':'Introduce yourself in the Facebook group']]:[])];
+ return`<div class="card kitc"><p class="kit-k">Welcome package</p><b class="kit-h">Earn your welcome package.</b><p class="mute">Finish these and we'll send ${KIT_ITEMS}.</p><ul class="kitsteps">${L.map(([ok,t])=>`<li class="${ok?'ok':''}"><span aria-hidden="true">${ok?'✓':'○'}</span> ${t}</li>`).join('')}</ul>${WK.intro&&!intro&&!introP&&missions.some(m=>m.id==='welcome_intro')?'<button class="pri" data-m="welcome_intro">Post your intro</button>':''}</div>`}
+function welcomeCard(){if(!kit)return kitProgress();if(kit.status==='received'||kit.status==='skipped')return'';
  if(kit.status==='eligible')return`<div class="card kitc"><p class="kit-k">Welcome package</p><b class="kit-h">You've earned your welcome package.</b><p>Thanks for proving yourself on the ${BR} Field Team. We're sending ${KIT_ITEMS}.</p><button class="pri" id="kitgo">Claim your welcome package</button></div>`;
  if(kit.status==='chosen')return`<div class="card kitc"><p class="kit-k">Welcome package</p><b class="kit-h">Your package is being packed.</b><p class="mute">${esc(kit.hat_name||'Hat')} · shirt ${esc(kit.shirt_size||'')} · to ${esc(kit.ship_city||'')}, ${esc(kit.ship_state||'')}. We'll let you know when it ships.</p><button id="kitgo">Change my choices</button></div>`;
  const u=trackUrl(kit.tracking);

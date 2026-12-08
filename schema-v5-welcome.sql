@@ -122,3 +122,8 @@ on conflict (id) do nothing;
 
 -- Nightly check for newly eligible members.
 select cron.schedule('welcome-refresh','10 8 * * *','select public.welcome_refresh()');
+
+-- 2026-12-08 (Trent): probation also needs an approved intro post in the Facebook field staff group.
+-- Applied as migration welcome_intro_post: settings.welcome.intro=true, mission welcome_intro (250 pts, once, Derek reviews),
+-- welcome_due() requires the approved intro when intro is on, trigger welcome_on_intro creates the kit when the intro is approved.
+-- Hat choices loaded from backwoodshunt.com/collections/apparel (22 Backwoods hats; photo_path holds the Shopify CDN URL).

@@ -14,9 +14,10 @@ const demo={me:{id:'demo',name:'Sample Ambassador',teams:[TEAM],path:'dealer',de
  subs:[{id:'s1',kind:'task',mission_id:'m1',status:'approved',points:100,created_at:new Date(Date.now()-864e5*3).toISOString()},{id:'s2',kind:'task',mission_id:'m2',status:'pending',created_at:new Date(Date.now()-864e5).toISOString()}],hist:[]};
 async function load(){
  if(DEMO){me=demo.me;missions=demo.missions;subs=demo.subs;hist=demo.hist;return}
- const a=await sb.from('ambassadors').select('*').maybeSingle();if(a.error)throw a.error;me=a.data;if(!me)return;
- const st=await sb.from('settings').select('prelaunch').maybeSingle();prelaunch=!!st.data?.prelaunch;
- const [m,s,h,p]=await Promise.all([sb.from('missions').select('*').order('points'),sb.from('submissions').select('*').order('created_at',{ascending:false}).limit(100),sb.from('history').select('*').order('date',{ascending:false}).limit(100),sb.from('payouts').select('*').order('created_at',{ascending:false}).limit(50)]);
+ const mid=await sb.rpc('my_ambassador_id');if(mid.error)throw mid.error;if(!mid.data){me=null;return}
+ const a=await sb.from('ambassadors').select('*').eq('id',mid.data).maybeSingle();if(a.error)throw a.error;me=a.data;if(!me)return;
+ const st=await sb.from('settings').select('prelaunch').limit(1).maybeSingle();prelaunch=!!st.data?.prelaunch;
+ const [m,s,h,p]=await Promise.all([sb.from('missions').select('*').order('points'),sb.from('submissions').select('*').eq('ambassador_id',me.id).order('created_at',{ascending:false}).limit(100),sb.from('history').select('*').eq('ambassador_id',me.id).order('date',{ascending:false}).limit(100),sb.from('payouts').select('*').eq('ambassador_id',me.id).order('created_at',{ascending:false}).limit(50)]);
  for(const r of [m,s,h])if(r.error)throw r.error;pays=p.error?[]:p.data;
  missions=m.data.filter(x=>!x.teams?.length||x.teams.includes(TEAM));subs=s.data;hist=h.data}
 // Shrink photos before upload (long side 1600px, JPEG) so storage stays small. Falls back to the original file.

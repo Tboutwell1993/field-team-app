@@ -60,7 +60,7 @@ function tierCard(){const tr=tierOf(me.lifetime_points),lp=me.lifetime_points||0
  return`<div class="card tierc"><div class="patch r${Math.min(tr.rank,5)}">${patch(tr.rank)}</div><div class="grow"><b class="tn">${esc(tr.t.name)}</b> <small class="mute">rank ${tr.rank} of ${tr.of}</small>
  <div class="meter"><i style="width:${p}%"></i></div><small class="mute">${tr.next?fmtN(tr.next.min-lp)+' lifetime points to '+esc(tr.next.name):'Top rank. Thanks for all you do.'} · ${fmtN(lp)} lifetime</small></div></div>`}
 function memberCard(){const tr=tierOf(me.lifetime_points),yr=me.joined?String(me.joined).slice(0,4):'';
- return`<div class="mcard"><div class="mc-top">${TEAM==='backwoods'?'<img src="../icons/backwoods-logo-white.png" alt="Backwoods">':'<span class="wm">LEGENDS</span>'}<small>FIELD TEAM</small></div>
+ return`<div class="mcard"><div class="mc-top"><img src="../icons/${TEAM==='backwoods'?'backwoods-logo-white':'legends-logo-light'}.png" alt="${BR}"><small>FIELD TEAM</small></div>
  <div class="mc-mid">${avatar('lg')}<div><p class="mc-name">${esc(me.name)}</p><p class="mc-sub">${esc(myDealer()||'Online ambassador')}</p></div></div>
  <div class="mc-bot"><div><small>Member</small><b>${memberNo()}</b></div>${yr?`<div><small>Since</small><b>${yr}</b></div>`:''}${prelaunch?'':`<div><small>Rank</small><b>${esc(tr.t.name)}</b></div>`}</div></div>
  <p class="mute center">Show this card at ${esc(myDealer()||'your dealer')} so they know you're on the team.</p>`}
@@ -76,9 +76,8 @@ setTimeout(hideSplash,5000);
 // ---------- screens ----------
 const header=()=>{$('header .pts').innerHTML=me?`<b>${fmtN(me.points_balance)}</b>points`:''};
 function signIn(step,msg){header();hideSplash();$('nav').hidden=true;
- main.innerHTML=`<div class="signin-photo" aria-hidden="true"></div><div class="hero center"><img src="${TEAM==='backwoods'?'../icons/backwoods-logo-black.png':''}" alt="" ${TEAM==='backwoods'?'':'hidden'} ><h1>${BR} Field Team</h1><p class="mute">Sign in to log tasks, send receipts and check your points.</p></div>
+ main.innerHTML=`<div class="signin-photo" aria-hidden="true"></div><div class="hero center"><img src="../icons/${TEAM==='backwoods'?'backwoods-logo-white':'legends-logo-light'}.png" alt=""><h1>${BR} Field Team</h1><p class="mute">Sign in to log tasks, send receipts and check your points.</p></div>
  <form id="f" class="card">${step==='code'?`<p>We emailed a 6-digit code to <b>${esc(email)}</b>.</p><label for="code">Code</label><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" required><p></p><button class="pri">Sign in</button><p></p><button type="button" id="back">Use a different email</button>`:`<label for="em">Your email</label><input id="em" type="email" autocomplete="email" required value="${esc(email)}"><p></p><button class="pri">Email me a sign-in code</button>`}<p class="err" id="ferr">${esc(msg||'')}</p></form>`;
- if(document.body.classList.contains('legends'))main.querySelector('.hero img').hidden=true;
  $('#back')?.addEventListener('click',()=>signIn('email'));
  $('#f').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button.pri');b.disabled=true;$('#ferr').textContent='';
   try{if(step==='code'){const r=await sb.auth.verifyOtp({email,token:$('#code').value.trim(),type:'email'});if(r.error)throw r.error;await start()}

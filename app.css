@@ -1,4 +1,5 @@
 :root{--bg:#f4f4f2;--panel:#fff;--ink:#1c1e1c;--mute:#57584f;--line:#d6d6d0;--brand:#1c1e1c;--accent:#1c1e1c;--on:#fff;--hf:'EB Garamond',Georgia,serif;--bf:'Montserrat',system-ui,sans-serif;color-scheme:light}
+body.backwoods:not(.director){--bg:#0f100f;--panel:#1c1e1c;--ink:#F2F1EC;--mute:#a9a99f;--line:#33352f;--brand:#0f100f;--accent:#FFD100;--on-accent:#1c1e1c;color-scheme:dark}
 body.legends{--bg:#000;--panel:#1A1A1A;--ink:#F5F2E9;--mute:#a9a498;--line:#2f2f2f;--brand:#000;--accent:#3e6a8a;--hf:'EB Garamond',Georgia,serif;--bf:'Inter',system-ui,sans-serif;color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}body{background:var(--bg);color:var(--ink);font:17px/1.5 var(--bf);-webkit-tap-highlight-color:transparent;min-height:100dvh}
@@ -10,7 +11,7 @@ h1,h2{font-family:var(--hf);font-weight:700;line-height:1.1;margin:0 0 10px}h1{f
 p{margin:0 0 12px}.mute{color:var(--mute)}small{font-size:14px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
 button,.btn{font:600 17px var(--bf);min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:10px 16px;width:100%;cursor:pointer}
-button.pri{background:var(--accent);border-color:var(--accent);color:#fff}button:disabled{opacity:.55}
+button.pri{background:var(--accent);border-color:var(--accent);color:var(--on-accent,#fff)}button:disabled{opacity:.55}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 label{display:block;font-weight:600;margin:14px 0 6px}
 input,select,textarea{font:16px var(--bf);width:100%;min-height:48px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
@@ -76,3 +77,16 @@ nav{grid-template-columns:repeat(4,1fr)}
 #splash.gone{opacity:0;pointer-events:none}
 @media(prefers-reduced-motion:reduce){#splash{transition:none}}
 .feed li>.pill,.feed li>b{align-self:center;flex:none}
+
+/* Backwoods dark theme, yellow accent (Pantone 109C) */
+body.backwoods:not(.director) .banner{--stripe:#FFD100;background:radial-gradient(120% 90% at 85% 0%,#2a2c27 0%,#0f100f 65%)}
+body.backwoods:not(.director) .banner.photo{background:var(--hero) center 30%/cover,#0f100f}
+body.backwoods:not(.director) nav button[aria-current=true]{color:#FFD100}
+body.backwoods:not(.director) .prog{--stripe-c:#FFD100}body.backwoods:not(.director) .meter i{background:#FFD100}body.backwoods:not(.director) .meter.big i{background:linear-gradient(90deg,#b8930a,#FFD100)}
+body.backwoods:not(.director) .avatar{background:#57584f}
+body.backwoods:not(.director) .mcard{border-color:#FFD100}
+body.backwoods:not(.director) .pill.pending{background:#FFD100}
+body.legends header img{height:62px;margin:-6px 0}
+#splash img.lg{width:min(260px,64vw)}
+body.legends .mc-top img{height:58px}
+body.legends .hero img{width:min(230px,62%)}

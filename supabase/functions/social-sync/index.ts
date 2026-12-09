@@ -1,4 +1,4 @@
-// Pulls recent comments (and Facebook reactions, where Meta returns who reacted) on the
+// Pulls recent comments, Instagram posts that tag us (kind "tag", left for director review) and Facebook reactions (where Meta says who reacted) on the
 // connected Backwoods / Legends accounts, stores them in social_engagements, then runs
 // social_match() to credit ambassadors. Called every 15 minutes by pg_cron with the
 // x-sync-key header (app_secrets.social_sync_key), or by a director's "Sync now" button (their sign-in token).
@@ -46,6 +46,17 @@ async function syncInstagram(acc: any): Promise<Row[]> {
         post_text: (p.caption || "").slice(0, 200), author_id: c.from?.id || null, author_handle: handle.toLowerCase(), text: c.text, at: c.timestamp });
     }
   }
+  // Posts by other people that tag our account in the photo/video or as a collaborator.
+  // (Caption @mentions need Meta webhooks, which come after app approval.)
+  try {
+    const tagged = await g(`/${acc.account_id}/tags`, acc.token, { fields: "id,caption,permalink,timestamp,username,media_type,media_url,thumbnail_url", limit: "50" });
+    for (const t of tagged.data || []) {
+      if (!t.username || new Date(t.timestamp).getTime() < since) continue;
+      rows.push({ id: `instagram:tag:${t.id}`, platform: "instagram", brand: acc.brand, kind: "tag", post_id: t.id, post_url: t.permalink,
+        post_text: (t.caption || "").slice(0, 200), author_handle: t.username.toLowerCase(), text: (t.caption || "").slice(0, 500),
+        media_url: t.media_type === "VIDEO" ? t.thumbnail_url || null : t.media_url || null, at: t.timestamp });
+    }
+  } catch (e) { console.error("instagram tags", acc.id, (e as Error).message); }
   return rows;
 }
 

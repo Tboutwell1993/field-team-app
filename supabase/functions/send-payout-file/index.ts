@@ -30,24 +30,24 @@ Deno.serve(async (req) => {
     if (be) throw be;
     const link = `${SITE}/paid/?b=${batch.id}#t=${batch.token}`;
     const clean = (s: string) => String(s ?? '').replace(/[,"\n\r]/g, ' ');
-    const csv = pays.map((x) => [A.get(x.ambassador_id)!.paypal, Number(x.amount).toFixed(2), 'USD', String(x.id).slice(0, 30), clean(x.source || 'J&J Field Team payout')].join(',')).join('\n');
+    const csv = pays.map((x) => [A.get(x.ambassador_id)!.paypal, Number(x.amount).toFixed(2), 'USD', String(x.id).slice(0, 30), clean(x.source || 'J&J Pro Staff payout')].join(',')).join('\n');
     const total = pays.reduce((t, x) => t + Number(x.amount), 0);
     const day = new Date().toISOString().slice(0, 10);
-    const sender = user?.email ?? 'the Field Team director';
+    const sender = user?.email ?? 'the Pro Staff director';
     const s = pays.length > 1 ? 's' : '';
     const html = page('director', {
-      title: `${pays.length} payout${s} to send: ${usd(total)}`, preheader: `Field Team payout file, ${usd(total)} total.`,
-      body: p('director', `Hi Nathan, here is the Field Team payout file. The CSV is attached.`)
+      title: `${pays.length} payout${s} to send: ${usd(total)}`, preheader: `Pro Staff payout file, ${usd(total)} total.`,
+      body: p('director', `Hi Nathan, here is the Pro Staff payout file. The CSV is attached.`)
         + rows('director', pays.map((x) => [`${esc(A.get(x.ambassador_id)!.name)}<br><span style="font-size:12px">${esc(A.get(x.ambassador_id)!.paypal)}</span>`, usd(x.amount)] as [string, string]).concat([['<b>Total</b>', `<b>${usd(total)}</b>`]]))
         + p('director', 'To pay: in PayPal go to Pay &amp; Get Paid, then Payouts, and upload the attached CSV.')
-        + p('director', `Once they're paid, click the button. It marks exactly these ${pays.length} as paid in the Field Team app.`)
+        + p('director', `Once they're paid, click the button. It marks exactly these ${pays.length} as paid in the Pro Staff app.`)
         + button('director', 'Mark these paid', link)
         + p('director', `Sent by ${esc(sender)} from the director page. Reply to reach them.`, true),
     });
-    const text = `J&J Field Team Director\n\nHi Nathan,\n\nHere is the Field Team payout file: ${pays.length} payout${s}, ${usd(total)} total.\n\n${pays.map((x) => `${A.get(x.ambassador_id)!.name} (${A.get(x.ambassador_id)!.paypal}): ${usd(x.amount)}`).join('\n')}\n\nTo pay: in PayPal go to Pay & Get Paid, then Payouts, and upload the attached CSV.\n\nOnce they're paid, open this link to mark exactly these ${pays.length} as paid:\n${link}\n\nSent by ${sender} from the director page. Reply to reach them.`;
+    const text = `J&J Pro Staff Director\n\nHi Nathan,\n\nHere is the Pro Staff payout file: ${pays.length} payout${s}, ${usd(total)} total.\n\n${pays.map((x) => `${A.get(x.ambassador_id)!.name} (${A.get(x.ambassador_id)!.paypal}): ${usd(x.amount)}`).join('\n')}\n\nTo pay: in PayPal go to Pay & Get Paid, then Payouts, and upload the attached CSV.\n\nOnce they're paid, open this link to mark exactly these ${pays.length} as paid:\n${link}\n\nSent by ${sender} from the director page. Reply to reach them.`;
     const r = await fetch('https://api.resend.com/emails', {
       method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from: `${fromName('director')} <${FROM}>`, to: [to], reply_to: user?.email ? [user.email] : undefined, subject: `Field Team payouts to send: ${pays.length} for ${usd(total)} (${day})`, html, text, attachments: [{ filename: `field-team-payouts-${day}.csv`, content: b64(csv) }] }),
+      body: JSON.stringify({ from: `${fromName('director')} <${FROM}>`, to: [to], reply_to: user?.email ? [user.email] : undefined, subject: `Pro Staff payouts to send: ${pays.length} for ${usd(total)} (${day})`, html, text, attachments: [{ filename: `pro-staff-payouts-${day}.csv`, content: b64(csv) }] }),
     });
     const out = await r.json().catch(() => ({}));
     if (!r.ok) return json({ error: 'Email failed: ' + (out?.message ?? r.status) }, 502);

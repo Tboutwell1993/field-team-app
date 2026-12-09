@@ -55,7 +55,7 @@ function patch(rank){const ch=Array.from({length:Math.max(1,rank)},(_,k)=>`<path
 function banner(){const s=season(),[title,line]=SEASONS[TEAM][s],tr=tierOf(me.lifetime_points),ph=HERO_PHOTOS.includes(TEAM+'-'+s);
  return`<section class="banner ${ph?'photo':''}" data-season="${s}" ${ph?`style="--hero:url('${new URL('../hero/'+TEAM+'-'+s+'.jpg',location.href).href}')"`:''}><div class="shade"></div>
   <p class="bn-top">${esc(title)}</p>
-  <div class="bn-me">${avatar()}<div><p class="hi">${greet()}, ${esc(first(me.name))}</p><p class="sub">${BR} Field Team${myDealer()?' · '+esc(myDealer()):''}</p>
+  <div class="bn-me">${avatar()}<div><p class="hi">${greet()}, ${esc(first(me.name))}</p><p class="sub">${BR} Pro Staff${myDealer()?' · '+esc(myDealer()):''}</p>
   ${prelaunch?'':`<span class="badge r${Math.min(tr.rank,5)}">${patch(tr.rank)}${esc(tr.t.name)}</span>`}</div></div><p class="bn-line">${esc(line)}</p></section>`}
 function rebateCard(){if(me.staff)return'';const need=me.rebate_points||4500,bal=me.points_balance||0,p=Math.min(100,Math.round(bal/need*100)),rate=me.rebate_rate||30;
  return`<div class="card prog"><div class="prog-h"><span><b>${fmtN(bal)}</b> of ${fmtN(need)} points</span><span class="mute">${rate}% rebate</span></div>
@@ -65,7 +65,7 @@ function tierCard(){const tr=tierOf(me.lifetime_points),lp=me.lifetime_points||0
  return`<div class="card tierc"><div class="patch r${Math.min(tr.rank,5)}">${patch(tr.rank)}</div><div class="grow"><b class="tn">${esc(tr.t.name)}</b> <small class="mute">rank ${tr.rank} of ${tr.of}</small>
  <div class="meter"><i style="width:${p}%"></i></div><small class="mute">${tr.next?fmtN(tr.next.min-lp)+' lifetime points to '+esc(tr.next.name):'Top rank. Thanks for all you do.'} · ${fmtN(lp)} lifetime</small></div></div>`}
 function memberCard(){const tr=tierOf(me.lifetime_points),yr=me.joined?String(me.joined).slice(0,4):'';
- return`<div class="mcard"><div class="mc-top"><img src="../icons/${TEAM==='backwoods'?'backwoods-logo-white':'legends-logo-light'}.png" alt="${BR}"><div class="mc-r"><small>FIELD TEAM</small>${TAG('mc-tag')}</div></div>
+ return`<div class="mcard"><div class="mc-top"><img src="../icons/${TEAM==='backwoods'?'backwoods-logo-white':'legends-logo-light'}.png" alt="${BR}"><div class="mc-r"><small>PRO STAFF</small>${TAG('mc-tag')}</div></div>
  <div class="mc-mid">${avatar('lg')}<div><p class="mc-name">${esc(me.name)}</p><p class="mc-sub">${esc(myDealer()||'Online ambassador')}</p></div></div>
  <div class="mc-bot"><div><small>Member</small><b>${memberNo()}</b></div>${yr?`<div><small>Since</small><b>${yr}</b></div>`:''}${prelaunch?'':`<div><small>Rank</small><b>${esc(tr.t.name)}</b></div>`}</div></div>
  <p class="mute center">Show this card at ${esc(myDealer()||'your dealer')} so they know you're on the team.</p>`}
@@ -76,10 +76,10 @@ async function pickPhoto(){const i=document.createElement('input');i.type='file'
     const r=await sb.storage.from('avatars').upload(path,b,{contentType:'image/jpeg'});if(r.error)throw r.error;const q=await sb.rpc('set_my_photo',{p:path});if(q.error)throw q.error;me.photo_path=path}
    document.querySelectorAll('.avatar').forEach(a=>{a.innerHTML=`<img src="${esc(photoUrl())}" alt=""><i aria-hidden="true">✎</i>`;a.setAttribute('aria-label','Change your photo')});document.querySelectorAll('.needphoto').forEach(x=>x.remove());$('#pherr')&&($('#pherr').textContent='')}catch(err){alert('Could not use that photo. Try a JPG or PNG. ('+(err.message||err)+')')}};i.click()}
 const hasPhoto=()=>!!(DEMO?me._photo:me.photo_path);
-const photoNudge=()=>hasPhoto()?'':`<div class="card needphoto"><div class="np">${avatar()}<div><b>Add your profile photo</b><p class="mute">Every Field Team member needs one. It shows on your card and in the member list. Tap the circle to add it.</p></div></div></div>`;
+const photoNudge=()=>hasPhoto()?'':`<div class="card needphoto"><div class="np">${avatar()}<div><b>Add your profile photo</b><p class="mute">Every Pro Staff member needs one. It shows on your card and in the member list. Tap the circle to add it.</p></div></div></div>`;
 let dir=null,dirTeam=TEAM,dirQ='';
 const pub=p=>p?C.supabaseUrl+'/storage/v1/object/public/avatars/'+p.split('/').map(encodeURIComponent).join('/'):'';
-async function members(back){main.innerHTML=`<h1>Field Team</h1><p class="mute">Loading members…</p>`;
+async function members(back){main.innerHTML=`<h1>Pro Staff</h1><p class="mute">Loading members…</p>`;
  if(!dir){if(DEMO)dir=[{id:'demo',name:me.name,teams:[TEAM],dealer:me.dealer,town:'Yazoo City',rank:'Silver',ig_handle:'sample'},{id:'x1',name:'Derek Eaves',teams:['backwoods','legends'],director:true,town:'Jackson'},{id:'x2',name:'Cole Harris',teams:['legends'],dealer:'Delta Outfitters',rank:'Bronze',tiktok_handle:'coleh'}];
   else{const r=await sb.rpc('member_directory');if(r.error){main.innerHTML=`<div class="card err">Couldn't load members: ${esc(r.error.message)}</div>`;return}dir=r.data}}
  const draw=()=>{const q=dirQ.toLowerCase();const L=dir.filter(m=>(!dirTeam||(m.teams||[]).includes(dirTeam))&&(!q||[m.name,m.dealer,m.leg_dealer,m.town].join(' ').toLowerCase().includes(q)));
@@ -88,7 +88,7 @@ async function members(back){main.innerHTML=`<h1>Field Team</h1><p class="mute">
    return`<li class="mem"><span class="mav">${ph?`<img src="${esc(ph)}" alt="" loading="lazy">`:esc(initials(m.name))}</span><div class="grow"><b>${esc(m.name)}</b>${m.director?' <span class="tagb dir">Director</span>':m.rank?` <span class="tagb">${esc(m.rank)}</span>`:''}${m.id===me.id?' <small class="mute">(you)</small>':''}
    <br><small class="mute">${(m.teams||[]).map(t=>({backwoods:'Backwoods',legends:'Legends'})[t]).join(' + ')}${d?' · '+esc(d):m.town?' · '+esc(m.town):''}</small>${so?`<div class="soc">${so}</div>`:''}</div></li>`}).join('')||'<li class="mute" style="padding:14px">No one matches that.</li>';
   $('#mcount').textContent=L.length+' member'+(L.length===1?'':'s')};
- main.innerHTML=`<h1>Field Team</h1><p class="mute">Find other members near you, follow them and swap tips.</p>
+ main.innerHTML=`<h1>Pro Staff</h1><p class="mute">Find other members near you, follow them and swap tips.</p>
  <input id="mq" type="search" placeholder="Search by name, dealer or town" value="${esc(dirQ)}" aria-label="Search members">
  <div class="chips" role="group" aria-label="Team">${[['','All'],['backwoods','Backwoods'],['legends','Legends']].map(([k,l])=>`<button type="button" class="chip" data-dt="${k}" aria-pressed="${dirTeam===k}">${l}</button>`).join('')}</div>
  <p class="mute" id="mcount"></p><ul class="feed card mlist" id="mlist"></ul>${back?'<button type="button" id="mback">Back</button>':''}${TAG('foot')}`;
@@ -101,8 +101,8 @@ function hideSplash(){const s=document.getElementById('splash');if(s&&!s.classLi
 setTimeout(hideSplash,5000);
 
 // ---------- welcome package ----------
-// Members who finish probation get a Field Team shirt, a hat they pick, a window decal and a koozie.
-const KIT_ITEMS=`a custom ${BR} Field Team shirt, a hat of your choice, a window decal and a koozie`;
+// Members who finish probation get a Pro Staff shirt, a hat they pick, a window decal and a koozie.
+const KIT_ITEMS=`a custom ${BR} Pro Staff shirt, a hat of your choice, a window decal and a koozie`;
 const hatUrl=h=>h?.photo_path?/^https:\/\//.test(h.photo_path)?h.photo_path:C.supabaseUrl+'/storage/v1/object/public/kit/'+h.photo_path.split('/').map(encodeURIComponent).join('/'):'';
 function trackUrl(t){t=String(t||'').replace(/\s+/g,'');if(!t)return'';if(/^https?:\/\//i.test(t))return t;
  if(/^1Z/i.test(t))return'https://www.ups.com/track?tracknum='+encodeURIComponent(t);if(/^\d{12}$|^\d{15}$/.test(t))return'https://www.fedex.com/fedextrack/?trknbr='+encodeURIComponent(t);
@@ -112,7 +112,7 @@ function kitProgress(){if(kit||prelaunch||me.staff||WK.auto===false||!me.joined|
  const L=[[days>=nd,`${fmtN(Math.min(days,nd))} of ${fmtN(nd)} days on the team`],...(np?[[(me.lifetime_points||0)>=np,`${fmtN(Math.min(me.lifetime_points||0,np))} of ${fmtN(np)} points`]]:[]),...(WK.intro?[[intro,intro?'Intro post in the Facebook group':introP?'Intro post sent, waiting on Derek':'Introduce yourself in the Facebook group']]:[])];
  return`<div class="card kitc"><p class="kit-k">Welcome package</p><b class="kit-h">Earn your welcome package.</b><p class="mute">Finish these and we'll send ${KIT_ITEMS}.</p><ul class="kitsteps">${L.map(([ok,t])=>`<li class="${ok?'ok':''}"><span aria-hidden="true">${ok?'✓':'○'}</span> ${t}</li>`).join('')}</ul>${WK.intro&&!intro&&!introP&&missions.some(m=>m.id==='welcome_intro')?'<button class="pri" data-m="welcome_intro">Post your intro</button>':''}</div>`}
 function welcomeCard(){if(!kit)return kitProgress();if(kit.status==='received'||kit.status==='skipped')return'';
- if(kit.status==='eligible')return`<div class="card kitc"><p class="kit-k">Welcome package</p><b class="kit-h">You've earned your welcome package.</b><p>Thanks for proving yourself on the ${BR} Field Team. We're sending ${KIT_ITEMS}.</p><button class="pri" id="kitgo">Claim your welcome package</button></div>`;
+ if(kit.status==='eligible')return`<div class="card kitc"><p class="kit-k">Welcome package</p><b class="kit-h">You've earned your welcome package.</b><p>Thanks for proving yourself on the ${BR} Pro Staff. We're sending ${KIT_ITEMS}.</p><button class="pri" id="kitgo">Claim your welcome package</button></div>`;
  if(kit.status==='chosen')return`<div class="card kitc"><p class="kit-k">Welcome package</p><b class="kit-h">Your package is being packed.</b><p class="mute">${esc(kit.hat_name||'Hat')} · shirt ${esc(kit.shirt_size||'')} · to ${esc(kit.ship_city||'')}, ${esc(kit.ship_state||'')}. We'll let you know when it ships.</p><button id="kitgo">Change my choices</button></div>`;
  const u=trackUrl(kit.tracking);
  return`<div class="card kitc"><p class="kit-k">Welcome package</p><b class="kit-h">Your package is on the way.</b><p class="mute">${esc(kit.hat_name||'')}${kit.shirt_size?' · shirt '+esc(kit.shirt_size):''}${kit.tracking?` · tracking <a href="${esc(u)}" target="_blank" rel="noopener">${esc(kit.tracking)}</a>`:''}</p><button class="pri" id="kitgot">It came</button></div>`}
@@ -142,7 +142,7 @@ async function kitReceived(){try{if(DEMO)kit.status='received';else{const r=awai
 // ---------- screens ----------
 const header=()=>{$('header .pts').innerHTML=me?`<b>${fmtN(me.points_balance)}</b>points`:''};
 function signIn(step,msg){header();hideSplash();$('nav').hidden=true;
- main.innerHTML=`<div class="signin-photo" aria-hidden="true"></div><div class="hero center"><img src="../icons/${TEAM==='backwoods'?'backwoods-logo-white':'legends-logo-light'}.png" alt="">${TAG()}<h1>${BR} Field Team</h1><p class="mute">Sign in to log tasks, send receipts and check your points.</p></div>
+ main.innerHTML=`<div class="signin-photo" aria-hidden="true"></div><div class="hero center"><img src="../icons/${TEAM==='backwoods'?'backwoods-logo-white':'legends-logo-light'}.png" alt="">${TAG()}<h1>${BR} Pro Staff</h1><p class="mute">Sign in to log tasks, send receipts and check your points.</p></div>
  <form id="f" class="card">${step==='code'?`<p>We emailed a 6-digit code to <b>${esc(email)}</b>.</p><label for="code">Code</label><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" required><p></p><button class="pri">Sign in</button><p></p><button type="button" id="back">Use a different email</button>`:`<label for="em">Your email</label><input id="em" type="email" autocomplete="email" required value="${esc(email)}"><p></p><button class="pri">Email me a sign-in code</button>`}<p class="err" id="ferr">${esc(msg||'')}</p></form>`;
  $('#back')?.addEventListener('click',()=>signIn('email'));
  $('#f').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button.pri');b.disabled=true;$('#ferr').textContent='';
@@ -191,15 +191,15 @@ function socialTask(m){const [P,f,what]=SOC[m.social_platform]||[m.social_platfo
  <button class="pri" id="gosoc">${have?'Change':'Add'} ${what}</button><p></p><button type="button" id="cancel">Back</button></div>`;
  $('#cancel').onclick=()=>render();$('#gosoc').onclick=()=>socialForm()}
 function socialForm(pre){if(pre){$('header .pts').innerHTML='';$('nav').hidden=true}
- main.innerHTML=`${pre?`${banner()}${photoNudge()}${WK.show_prelaunch===false?'':welcomeCard()}<div class="card"><b>Welcome, ${esc(first(me.name))}. This is your new ${BR} Field Team app.</b><p>We're moving the program here soon. For now, keep logging your tasks in BrandChamp like always.</p><p>Two things to do today: add your social accounts below, so your comments on our Instagram, Facebook, TikTok and YouTube posts earn points automatically once we switch over, and tell us your shirt size for your ${BR} Field Team shirt.</p></div>`:''}<h1>Your social accounts and shirt size</h1><p class="mute">So the app can credit your comments automatically. Only Derek sees these.</p>
+ main.innerHTML=`${pre?`${banner()}${photoNudge()}${WK.show_prelaunch===false?'':welcomeCard()}<div class="card"><b>Welcome, ${esc(first(me.name))}. This is your new ${BR} Pro Staff app.</b><p>We're moving the program here soon. For now, keep logging your tasks in BrandChamp like always.</p><p>Two things to do today: add your social accounts below, so your comments on our Instagram, Facebook, TikTok and YouTube posts earn points automatically once we switch over, and tell us your shirt size for your ${BR} Pro Staff shirt.</p></div>`:''}<h1>Your social accounts and shirt size</h1><p class="mute">So the app can credit your comments automatically. Only Derek sees these.</p>
  <form id="sf" class="card"><div class="np req">${avatar()}<div><b>Your profile photo</b> <span class="mute">(required)</span><p class="mute">Tap the circle to add a clear photo of you. Hunting photos are great.</p><p class="err" id="pherr"></p></div></div>${[['ig','Instagram','Instagram handle','@yourname',me.ig_handle?'@'+me.ig_handle:''],['fb','Facebook','Name on your Facebook account','Your name as it shows on Facebook',me.fb_name||''],['yt','YouTube','YouTube handle','@yourchannel',me.youtube_handle?'@'+me.youtube_handle:''],['tt','TikTok','TikTok handle','@yourname',me.tiktok_handle?'@'+me.tiktok_handle:'']].map(([k,P,L,ph,val])=>`<fieldset class="has" data-k="${k}"><legend>Do you have ${P==='Instagram'?'an':'a'} ${P} account?</legend><label class="chk"><input type="radio" name="h_${k}" value="y" required ${val?'checked':''}> Yes</label> <label class="chk"><input type="radio" name="h_${k}" value="n"> No</label><div class="hv" ${val?'':'hidden'}><label for="s_${k}">${L}</label><input id="s_${k}" placeholder="${esc(ph)}" autocapitalize="none" value="${esc(val)}" ${val?'required':''}></div></fieldset>`).join('')}
- <fieldset class="sizes" style="margin-top:14px"><legend>Your shirt size, for your ${BR} Field Team shirt</legend>${sizeList().map(z=>`<label><input type="radio" name="ssz" value="${esc(z)}" ${pre?'required':''} ${me.shirt_size===z?'checked':''}><span>${esc(z)}</span></label>`).join('')}</fieldset>
+ <fieldset class="sizes" style="margin-top:14px"><legend>Your shirt size, for your ${BR} Pro Staff shirt</legend>${sizeList().map(z=>`<label><input type="radio" name="ssz" value="${esc(z)}" ${pre?'required':''} ${me.shirt_size===z?'checked':''}><span>${esc(z)}</span></label>`).join('')}</fieldset>
  <div class="phonebox"><label for="s_ph">Cell phone number</label><input id="s_ph" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="(601) 555-1234" required value="${esc(fmtPh(me.phone))}">
  <small class="mute">Only Derek and J&amp;J staff see this. It's never shown to other members.</small>
- <label class="chk"><input type="checkbox" id="s_sms" ${me.sms_ok?'checked':''}> OK to text me Field Team updates</label></div>
- <div class="phonebox"><label for="s_ob">Other brands you represent (optional)</label><small class="mute" style="margin:0 0 8px">Any other company you're on pro staff or a field team for. Only Derek sees this.</small>
+ <label class="chk"><input type="checkbox" id="s_sms" ${me.sms_ok?'checked':''}> OK to text me Pro Staff updates</label></div>
+ <div class="phonebox"><label for="s_ob">Other brands you represent (optional)</label><small class="mute" style="margin:0 0 8px">Any other company you're on pro staff for. Only Derek sees this.</small>
  <div class="obrow"><input id="s_ob" placeholder="Brand name" autocapitalize="words" maxlength="60"><button type="button" id="s_obadd">Add</button></div><div class="obtags" id="obtags"></div></div>
- <p></p><button class="pri">Save</button>${pre?'':'<p></p><button type="button" id="cancel">Back</button>'}<p class="err" id="serr"></p></form>${pre?`<h2>Your Field Team card</h2>${memberCard()}<button type="button" id="meet" class="pri">Meet the Field Team</button>`:''}${pre&&!DEMO?'<p></p><button id="out">Sign out</button>':''}`;
+ <p></p><button class="pri">Save</button>${pre?'':'<p></p><button type="button" id="cancel">Back</button>'}<p class="err" id="serr"></p></form>${pre?`<h2>Your Pro Staff card</h2>${memberCard()}<button type="button" id="meet" class="pri">Meet the Pro Staff</button>`:''}${pre&&!DEMO?'<p></p><button id="out">Sign out</button>':''}`;
  $('#cancel')&&($('#cancel').onclick=()=>render());$('#out')&&($('#out').onclick=signOut);$('#meet')&&($('#meet').onclick=()=>{members(true);scrollTo(0,0)});
  let ob=[...(me.other_brands||[])];const drawOb=()=>{$('#obtags').innerHTML=ob.map((b,i)=>`<span class="obtag">${esc(b)}<button type="button" data-obx="${i}" aria-label="Remove ${esc(b)}">✕</button></span>`).join('');$('#obtags').querySelectorAll('[data-obx]').forEach(x=>x.onclick=()=>{ob.splice(+x.dataset.obx,1);drawOb()})};
  const addOb=()=>{const v=$('#s_ob').value.trim();if(v&&!ob.some(b=>b.toLowerCase()===v.toLowerCase())&&ob.length<20)ob.push(v);$('#s_ob').value='';drawOb()};

@@ -1,4 +1,4 @@
-// Shared look for every Field Team email, matching the app.
+// Shared look for every Pro Staff email, matching the app.
 // brand: 'backwoods' | 'legends' for ambassador mail, 'director' for Derek / Nathan / Trent mail.
 // Copy this file next to a function's index.ts when deploying (import from './email.ts').
 
@@ -7,9 +7,9 @@ export const FROM = 'fieldteam@fieldteam.jandjbagging.com';
 export type Brand = 'backwoods' | 'legends' | 'director';
 
 export const THEMES = {
-  backwoods: { name: 'Backwoods', team: 'Backwoods Field Team', bg: '#0f100f', panel: '#1c1e1c', card: '#262825', ink: '#F2F1EC', mute: '#a9a99f', line: '#33352f', accent: '#FFD100', onAccent: '#1c1e1c' },
-  legends: { name: 'Legends', team: 'Legends Field Team', bg: '#000000', panel: '#1A1A1A', card: '#242424', ink: '#F5F2E9', mute: '#a9a498', line: '#2f2f2f', accent: '#23B1BD', onAccent: '#1C1C1C' },
-  director: { name: 'J&J Field Team', team: 'J&J Field Team Director', bg: '#0e0e0e', panel: '#1b1b1b', card: '#252525', ink: '#F2F1EC', mute: '#a7a59d', line: '#303030', accent: '#D6D2C4', onAccent: '#1c1c1c' },
+  backwoods: { name: 'Backwoods', team: 'Backwoods Pro Staff', bg: '#0f100f', panel: '#1c1e1c', card: '#262825', ink: '#F2F1EC', mute: '#a9a99f', line: '#33352f', accent: '#FFD100', onAccent: '#1c1e1c' },
+  legends: { name: 'Legends', team: 'Legends Pro Staff', bg: '#000000', panel: '#1A1A1A', card: '#242424', ink: '#F5F2E9', mute: '#a9a498', line: '#2f2f2f', accent: '#23B1BD', onAccent: '#1C1C1C' },
+  director: { name: 'J&J Pro Staff', team: 'J&J Pro Staff Director', bg: '#0e0e0e', panel: '#1b1b1b', card: '#252525', ink: '#F2F1EC', mute: '#a7a59d', line: '#303030', accent: '#D6D2C4', onAccent: '#1c1c1c' },
 } as const;
 
 export const fromName = (b: Brand) => THEMES[b].team;
@@ -26,7 +26,7 @@ function head(b: Brand) {
   if (b === 'backwoods') return `${img('backwoods-logo-white.png', 'Backwoods', 230)}<div style="margin-top:10px;color:${t.accent};font:italic 15px ${HF};letter-spacing:.04em">Settling Is Not An Option&trade;</div>`;
   if (b === 'legends') return `${img('legends-logo-light.png', 'Legends', 150)}<div style="margin-top:8px">${img('legends-tagline.png', 'Fuel Your Legend', 190)}</div>`;
   return `<table role="presentation" cellspacing="0" cellpadding="0"><tr><td style="padding-right:16px;vertical-align:middle">${img('backwoods-logo-white.png', 'Backwoods', 160)}</td><td style="border-left:1px solid ${t.line};padding-left:16px;vertical-align:middle">${img('legends-logo-light.png', 'Legends', 84)}</td></tr></table>
-<div style="margin-top:12px;color:${t.ink};font:bold 20px ${HF};letter-spacing:.03em">J&amp;J Field Team Director</div><div style="color:${t.accent};font:italic 15px ${HF}">Time to Move the Needle</div>`;
+<div style="margin-top:12px;color:${t.ink};font:bold 20px ${HF};letter-spacing:.03em">J&amp;J Pro Staff Director</div><div style="color:${t.accent};font:italic 15px ${HF}">Time to Move the Needle</div>`;
 }
 
 /** A big button in the brand accent. */

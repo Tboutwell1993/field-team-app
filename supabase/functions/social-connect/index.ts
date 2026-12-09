@@ -49,7 +49,7 @@ Deno.serve(async (req) => {
     const items = todo.map((a) => `<li>${P[a.platform] || a.platform}: <b>${esc(a.name)}</b> (${B[a.brand] || a.brand})</li>`).join("");
     if (key && owners?.length) {
       const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ from: "J&J Field Team <fieldteam@fieldteam.jandjbagging.com>", to: owners.map((o) => o.email),
+        body: JSON.stringify({ from: "J&J Pro Staff <fieldteam@fieldteam.jandjbagging.com>", to: owners.map((o) => o.email),
           subject: `Approve: ${who?.name || me} wants to turn on ${todo.length === 1 ? P[todo[0].platform] + " " + todo[0].name : todo.length + " social accounts"}`,
           html: `<div style="font-family:Arial,sans-serif;font-size:15px;color:#1c1e1c;max-width:520px"><p>${esc(who?.name || me)} asked to start counting ambassador comments on:</p><ul>${items}</ul><p>Nothing changes until you approve.</p><p><a href="${link}" style="display:inline-block;background:#1c1e1c;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:bold">Review and approve</a></p><p style="color:#57584f;font-size:13px">You can also approve it on the Social tab of the director page.</p></div>` }) });
       if (!r.ok) console.error("approval email failed", r.status, await r.text());

@@ -49,10 +49,10 @@ Deno.serve(async (req) => {
   const html = page(b, {
     title, preheader: `${usd(pay.amount)} sent to your PayPal.`,
     body: p(b, `Hi ${esc(first)}, we sent <b style="color:${t.accent}">${usd(pay.amount)}</b> to your PayPal${a.paypal ? ` (${esc(a.paypal)})` : ''}. It should already be in your account. Thanks for repping ${t.name}.`)
-      + rows(b, [['For', esc(pay.source || 'Field Team payout')], ['Points balance', num(a.points_balance)], ['Your rank', `<b>${esc(rankLine)}</b><br><span style="color:${t.mute};font-size:12px">${esc(nextLine)}</span>`]])
+      + rows(b, [['For', esc(pay.source || 'Pro Staff payout')], ['Points balance', num(a.points_balance)], ['Your rank', `<b>${esc(rankLine)}</b><br><span style="color:${t.mute};font-size:12px">${esc(nextLine)}</span>`]])
       + button(b, 'See your points', link),
   });
-  const text = `${t.team}\n\n${title}\n\nHi ${first}, we sent ${usd(pay.amount)} to your PayPal${a.paypal ? ` (${a.paypal})` : ''}. It should already be in your account. Thanks for repping ${t.name}.\n\nFor: ${pay.source || 'Field Team payout'}\nPoints balance: ${num(a.points_balance)}\nYour rank: ${rankLine} (${nextLine})\n\nSee your points: ${link}\n\nQuestions? Just reply to this email.`;
+  const text = `${t.team}\n\n${title}\n\nHi ${first}, we sent ${usd(pay.amount)} to your PayPal${a.paypal ? ` (${a.paypal})` : ''}. It should already be in your account. Thanks for repping ${t.name}.\n\nFor: ${pay.source || 'Pro Staff payout'}\nPoints balance: ${num(a.points_balance)}\nYour rank: ${rankLine} (${nextLine})\n\nSee your points: ${link}\n\nQuestions? Just reply to this email.`;
   const r = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${Deno.env.get('RESEND_API_KEY')}`, 'Content-Type': 'application/json' },

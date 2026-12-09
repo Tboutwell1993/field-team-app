@@ -1,4 +1,4 @@
-// Twice-monthly "Time to Move the Needle" email to the Field Team director(s), in the director look.
+// Twice-monthly "Time to Move the Needle" email to the Pro Staff director(s), in the director look.
 // Called by pg_cron with header x-reminder-key (value in app_secrets.reminder_key).
 // Body may include {"to": "<admin email>"} to send one sample instead.
 import { createClient } from 'npm:@supabase/supabase-js@2';
@@ -40,17 +40,17 @@ Deno.serve(async (req) => {
   const link = `${SITE}/director/`;
   const today = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'America/Chicago' });
   const html = page('director', {
-    title: `Your Field Team check-in for ${today}`, preheader: `${pend} to review, ${usd(d.owed_total)} owed, ${todo.length} things to do.`,
+    title: `Your Pro Staff check-in for ${today}`, preheader: `${pend} to review, ${usd(d.owed_total)} owed, ${todo.length} things to do.`,
     body: stats('director', tiles) + h2('director', 'Your to-do list') + list('director', todo)
       + (d.dealer_drops.length ? h2('director', 'Dealers to visit') + p('director', 'Branded sales, last 12 months vs the 12 before.', true) + rows('director', d.dealer_drops.map((x: any) => [`${esc(x.dealer)}<br><span style="font-size:12px">${esc(x.amb || '')}</span>`, `${usd(x.cur)}<br><span style="font-size:12px;color:#e07a6a">${Math.round((x.cur / x.prior - 1) * 100)}% vs ${usd(x.prior)}</span>`])) : '')
       + (d.dealer_gaps.length ? h2('director', 'Busy dealers with no ambassador') + rows('director', d.dealer_gaps.map((x: any) => [esc(x.dealer), `${usd(x.cur)} / 12 mo`])) : '') + button('director', 'Open your To-Do list', link) + p('director', esc(recap), true),
-    footer: 'J&amp;J Field Team Director &middot; Sent on the 1st and 15th of each month',
+    footer: 'J&amp;J Pro Staff Director &middot; Sent on the 1st and 15th of each month',
   });
-  const text = `J&J FIELD TEAM DIRECTOR - TIME TO MOVE THE NEEDLE\nYour Field Team check-in for ${today}\n\n${tiles.map(([b, l, s]) => `- ${b} ${l} (${s})`).join('\n')}\n\nYour to-do list:\n${todo.map((t, i) => `${i + 1}. ${t.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&#39;|&quot;/g, "'")}`).join('\n')}${d.dealer_drops.length ? `\n\nDealers to visit (12 mo vs prior):\n${d.dealer_drops.map((x: any) => `- ${x.dealer} (${x.amb}): ${usd(x.cur)} vs ${usd(x.prior)}`).join('\n')}` : ''}${d.dealer_gaps.length ? `\n\nBusy dealers with no ambassador:\n${d.dealer_gaps.map((x: any) => `- ${x.dealer}: ${usd(x.cur)}`).join('\n')}` : ''}\n\nOpen the director page: ${link}\n\n${recap}\n\nSent on the 1st and 15th of each month by the J&J Field Team app.`;
+  const text = `J&J PRO STAFF DIRECTOR - TIME TO MOVE THE NEEDLE\nYour Pro Staff check-in for ${today}\n\n${tiles.map(([b, l, s]) => `- ${b} ${l} (${s})`).join('\n')}\n\nYour to-do list:\n${todo.map((t, i) => `${i + 1}. ${t.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&#39;|&quot;/g, "'")}`).join('\n')}${d.dealer_drops.length ? `\n\nDealers to visit (12 mo vs prior):\n${d.dealer_drops.map((x: any) => `- ${x.dealer} (${x.amb}): ${usd(x.cur)} vs ${usd(x.prior)}`).join('\n')}` : ''}${d.dealer_gaps.length ? `\n\nBusy dealers with no ambassador:\n${d.dealer_gaps.map((x: any) => `- ${x.dealer}: ${usd(x.cur)}`).join('\n')}` : ''}\n\nOpen the director page: ${link}\n\n${recap}\n\nSent on the 1st and 15th of each month by the J&J Pro Staff app.`;
   const r = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${Deno.env.get('RESEND_API_KEY')}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: `${fromName('director')} <${FROM}>`, to, reply_to: ['trent@jandjbagging.com'], subject: `Time to Move the Needle: ${pend ? `${pend} to review, ` : ''}${todo.length} things for the Field Team`, html, text }),
+    body: JSON.stringify({ from: `${fromName('director')} <${FROM}>`, to, reply_to: ['trent@jandjbagging.com'], subject: `Time to Move the Needle: ${pend ? `${pend} to review, ` : ''}${todo.length} things for the Pro Staff`, html, text }),
   });
   return R({ status: r.status, to, resend: await r.json().catch(() => null) }, r.ok ? 200 : 502);
 });

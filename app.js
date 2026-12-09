@@ -184,9 +184,10 @@ function rebateView(){const need=me.rebate_points||4500,rate=me.rebate_rate||30;
 const SOC={instagram:['Instagram','ig_handle','your Instagram handle'],facebook:['Facebook','fb_name','the name on your Facebook account'],youtube:['YouTube','youtube_handle','your YouTube handle'],tiktok:['TikTok','tiktok_handle','your TikTok handle']};
 function socialTask(m){const [P,f,what]=SOC[m.social_platform]||[m.social_platform,'',''];const have=f==='fb_name'?(me.fb_name||me.name):me[f];
  main.innerHTML=`<h1>${esc(m.title)}</h1><p class="mute">${esc(m.description||'')}</p><p><b>+${fmtN(m.points)} points</b> each post${limTxt(m)?', up to '+limTxt(m):''}</p>
- <div class="card"><p><b>How it works:</b> comment on any of the ${BR} ${P} posts from the past week. The app checks ${P} every 15 minutes and adds your points on its own. There's nothing to send.</p>
- <p class="mute">Likes alone don't count, because ${P} doesn't show who liked a post. One credit per post.</p>
- ${have?`<p>We're matching comments from <b>${esc(f==='fb_name'?have:'@'+have)}</b>.</p>`:`<p class="err">Add ${what} first, or we can't tell the comment is yours.</p>`}
+ <div class="card">${m.social_kind==='tag'?`<p><b>How it works:</b> post on ${P} from your own account and tag ${BR} in the photo or video (Tag people), or invite us as a collaborator. The app checks ${P} every 15 minutes and adds your points on its own. There's nothing to send.</p>
+ <p class="mute">A tag in the caption alone (@mention) isn't picked up yet. Tag us on the photo itself. One credit per post.</p>`:`<p><b>How it works:</b> comment on any of the ${BR} ${P} posts from the past week. The app checks ${P} every 15 minutes and adds your points on its own. There's nothing to send.</p>
+ <p class="mute">Likes alone don't count, because ${P} doesn't show who liked a post. One credit per post.</p>`}
+ ${have?`<p>We're matching ${m.social_kind==='tag'?'posts':'comments'} from <b>${esc(f==='fb_name'?have:'@'+have)}</b>.</p>`:`<p class="err">Add ${what} first, or we can't tell the ${m.social_kind==='tag'?'post':'comment'} is yours.</p>`}
  <button class="pri" id="gosoc">${have?'Change':'Add'} ${what}</button><p></p><button type="button" id="cancel">Back</button></div>`;
  $('#cancel').onclick=()=>render();$('#gosoc').onclick=()=>socialForm()}
 function socialForm(pre){if(pre){$('header .pts').innerHTML='';$('nav').hidden=true}
